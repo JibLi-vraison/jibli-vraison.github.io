@@ -893,16 +893,11 @@ function calculateRouteAndPrice() {
     });
 }
 
-function getMapLink(coord, inputVal) {
-    if (inputVal && inputVal.includes('http')) {
-        return inputVal;
-    }
-    if (coord) {
-        const lat = typeof coord.lat === 'function' ? coord.lat() : coord.lat;
-        const lng = typeof coord.lng === 'function' ? coord.lng() : coord.lng;
-        return `https://maps.google.com/?q=${lat},${lng}`;
-    }
-    return "Non spécifié";
+function getMapLink(coord) {
+    if (!coord) return "Non spécifié";
+    const lat = typeof coord.lat === 'function' ? coord.lat() : coord.lat;
+    const lng = typeof coord.lng === 'function' ? coord.lng() : coord.lng;
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
 
 function onDeliveryModeChange() {
@@ -1008,14 +1003,34 @@ function applyPricingLogic(distanceKm) {
     document.getElementById("result").innerText = price + " DH";
     document.getElementById("status").innerText = `${slot.mode === "now" ? "Livraison immédiate" : "Livraison prévue le " + slot.date.split("-").reverse().join("/") + " à " + slot.time} · Distance : ${distanceKm.toFixed(1)} km · ${isNight ? 'Tarif Nuit' : 'Tarif normal'}`;
 
-    const depInputValue = document.getElementById("input-depart").value;
-    const destInputValue = document.getElementById("input-dest").value;
+    const depInputValue = depName || document.getElementById("input-depart").value || "Point de départ";
+    const destInputValue = destName || document.getElementById("input-dest").value || "Destination";
 
-    const depMapLink = getMapLink(depCoord, depInputValue);
-    const destMapLink = getMapLink(destCoord, destInputValue);
+    const depMapLink = getMapLink(depCoord);
+    const destMapLink = getMapLink(destCoord);
 
-    const waText = `Bonjour JibLi-vraison, je souhaite commander une livraison.%0A%0A🚚 Type : ${encodeURIComponent(slot.mode === "now" ? "Livraison sur place" : "Livraison à l’avance")}%0A${slot.mode === "later" ? "%0A📅 Date souhaitée : " + encodeURIComponent(slot.date) + "%0A🕒 Heure souhaitée : " + encodeURIComponent(slot.time) : ""}%0A%0A📍 Départ : ${encodeURIComponent(depInputValue || depName)}%0A🔗 Map Départ : ${encodeURIComponent(depMapLink)}%0A%0A🏁 Destination : ${encodeURIComponent(destInputValue || destName)}%0A🔗 Map Destination : ${encodeURIComponent(destMapLink)}%0A%0A📏 Distance : ${distanceKm.toFixed(1)} km%0A💰 Prix estimé : ${price} DH (${isNight ? 'Tarif Nuit' : 'Tarif Soir'})`;
-    
+    const messageLines = [
+        "Bonjour JibLi-vraison, je souhaite commander une livraison.",
+        "",
+        "🚚 Type : " + (slot.mode === "now" ? "Livraison sur place" : "Livraison à l’avance")
+    ];
+    if (slot.mode === "later") {
+        messageLines.push("📅 Date souhaitée : " + slot.date);
+        messageLines.push("🕒 Heure souhaitée : " + slot.time);
+    }
+    messageLines.push(
+        "",
+        "📍 Départ : " + depInputValue,
+        "🧭 Itinéraire vers le départ : " + depMapLink,
+        "",
+        "🏁 Destination : " + destInputValue,
+        "🧭 Itinéraire vers la destination : " + destMapLink,
+        "",
+        "📏 Distance : " + distanceKm.toFixed(1) + " km",
+        "💰 Prix estimé : " + price + " DH (" + (isNight ? "Tarif Nuit" : "Tarif normal") + ")"
+    );
+    const waText = encodeURIComponent(messageLines.join("\n"));
+
     orderLink.href = `https://wa.me/212634084543?text=${waText}`;
     setOrderEnabled(true);
 }

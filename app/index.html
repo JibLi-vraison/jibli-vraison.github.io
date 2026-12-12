@@ -248,20 +248,55 @@ function choosePlacePrediction(which,pred){
  const input=document.getElementById(which==='A'?'searchA':'searchB');
  list.classList.remove('show');
  input.value=pred.description;
- document.getElementById('priceBox').hidden=true;
+ currentPrice=null;currentDistance=null;currentTariff='';
+ const box=document.getElementById('priceBox');
+ box.hidden=false;box.classList.remove('unavailable');
+ document.getElementById('priceLabel').textContent='RÉCUPÉRATION DE LA DESTINATION…';
+ document.getElementById('estimatedPrice').textContent='…';
+ document.getElementById('priceMeta').textContent='Recherche des coordonnées Google Maps';
  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : récupération de la destination…';
- placesService.getDetails({placeId:pred.place_id},(place,detailStatus)=>{
-  if(detailStatus==='OK'&&place&&place.geometry&&place.geometry.location){
-   setPoint(which,place.geometry.location,place.formatted_address||pred.description);
+ let finished=false;
+ const finishWithLocation=(location,formattedName)=>{
+  if(finished)return;finished=true;
+  if(location){
+   setPoint(which,location,formattedName||pred.description);
   }else{
-   document.getElementById('mapRouteSummary').innerHTML='Impossible de récupérer cette adresse. Choisissez une autre suggestion.';
-   document.getElementById('priceBox').hidden=false;
-   document.getElementById('priceBox').classList.add('unavailable');
-   document.getElementById('priceLabel').textContent='ADRESSE NON TROUVÉE';
+   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Impossible de localiser B. Essayez un autre résultat ou choisissez sur la carte.';
+   box.hidden=false;box.classList.add('unavailable');
+   document.getElementById('priceLabel').textContent='DESTINATION INTROUVABLE';
    document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Google Maps n’a pas retourné les coordonnées de ce lieu.';
+   document.getElementById('priceMeta').textContent='Google Maps n’a pas fourni les coordonnées. Vérifiez les restrictions et les API Places/Geocoding.';
+  }
+ };
+ const fallbackGeocode=()=>{
+  geocoder.geocode({placeId:pred.place_id,region:'ma'},(results,status)=>{
+   if(status==='OK'&&results&&results[0]&&results[0].geometry&&results[0].geometry.location){
+    finishWithLocation(results[0].geometry.location,results[0].formatted_address||pred.description);
+   }else{
+    geocoder.geocode({address:pred.description,componentRestrictions:{country:'MA'},region:'ma'},(byAddress,addressStatus)=>{
+     if(addressStatus==='OK'&&byAddress&&byAddress[0]&&byAddress[0].geometry&&byAddress[0].geometry.location){
+      finishWithLocation(byAddress[0].geometry.location,byAddress[0].formatted_address||pred.description);
+     }else finishWithLocation(null,'');
+    });
+   }
+  });
+ };
+ const timeout=setTimeout(()=>fallbackGeocode(),5000);
+ placesService.getDetails({placeId:pred.place_id,fields:['name','formatted_address','geometry']},(place,status)=>{
+  if(finished)return;
+  if(status==='OK'&&place&&place.geometry&&place.geometry.location){
+   clearTimeout(timeout);
+   finishWithLocation(place.geometry.location,place.formatted_address||place.name||pred.description);
+  }else{
+   clearTimeout(timeout);
+   fallbackGeocode();
   }
  });
+ setTimeout(()=>{
+  if(!finished){
+   document.getElementById('priceMeta').textContent='Google Maps tarde في تحديد المكان…';
+  }
+ },9000);
 }
 function searchPlaces(which,value){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');

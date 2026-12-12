@@ -281,6 +281,15 @@ a[aria-disabled="true"]{cursor:not-allowed}
 #order-route-step[hidden],#order-type-step[hidden]{display:none!important}
 @media(max-width:370px){.service-type-grid{grid-template-columns:1fr}.service-type-card{min-height:82px;flex-direction:row}}
 
+
+/* Larger in-page order button with smooth scrolling */
+html{scroll-behavior:smooth}
+#tarifs{scroll-margin-top:96px}
+.hero-main-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:62px;padding:19px 30px;font-size:17px;font-weight:900;border-radius:15px;box-shadow:0 12px 30px rgba(255,185,0,.28);transition:transform .22s ease,box-shadow .22s ease}
+.hero-main-btn:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 16px 36px rgba(255,185,0,.36)}
+.hero-main-btn span{font-size:21px;margin-left:0}
+@media(max-width:800px){.hero-main-btn{min-height:60px;padding:18px 25px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-main-btn{transition:none}}
 </style>
 </head>
 <body>

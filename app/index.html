@@ -69,23 +69,19 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
  <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Rechercher le départ (quartier, rue, lieu…)"><ul id="suggestA" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtn" type="button">GPS</button></div>
  <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div></div>
 </div></div>
-<div class="mapbottom"><div class="mapcard"><small>VOTRE POSITION DE DÉPART</small><h2 id="pickupLabel">Détection de votre position…</h2><button class="destbtn" id="destinationBtn"><span class="pin">📍</span><span class="placeholder" id="destLabel">Déplacez la carte puis confirmez la destination</span><span style="margin-left:auto">›</span></button><p class="mapnote">Votre position est récupérée automatiquement si vous autorisez l’accès GPS. Appuyez sur la carte pour choisir le point de destination.</p></div></div>
+<div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
 
-<div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Finaliser votre livraison</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
+<div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Détails de la commande</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
 <div class="summary" id="routeSummary">Départ : localisation en cours<br>Destination : non sélectionnée</div>
-<div class="field"><label>TYPE DE LIVRAISON</label><div class="grid">
-<label class="choice"><input type="radio" name="kind" value="E-commerce">🛍️ E-commerce</label>
-<label class="choice"><input type="radio" name="kind" value="Pharmacie">💊 Pharmacie</label>
-<label class="choice"><input type="radio" name="kind" value="Courses diverses">🛒 Courses diverses</label>
-<label class="choice"><input type="radio" name="kind" value="Petits colis">📦 Petits colis</label>
-<label class="choice"><input type="radio" name="kind" value="Autre service">✳️ Autre service</label>
-</div></div>
-<div class="field"><label>MODE DE REMISE</label><select id="handover"><option>Devant le bâtiment</option><option>Jusqu’à la porte</option></select></div>
-<div class="field"><label>TÉLÉPHONE DU CLIENT</label><input id="sender" type="tel" inputmode="tel" placeholder="06XXXXXXXX" required></div>
-<div class="field"><label>TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></div>
-<div class="field"><label>INSTRUCTIONS (FACULTATIF)</label><textarea id="notes" rows="2" placeholder="Informations utiles…"></textarea></div>
-<button class="primary" id="sendOrder">Commander sur WhatsApp →</button>
+<div class="field"><label>MODE DE REMISE</label><div class="grid"><label class="choice"><input type="radio" name="handover" value="Devant le bâtiment" checked>Devant le bâtiment</label><label class="choice"><input type="radio" name="handover" value="À votre porte">À votre porte</label></div></div>
+<div class="field"><label>LIEU DE PRISE EN CHARGE</label><input id="pickupAddress" type="text" placeholder="Rue, bâtiment, quartier"></div>
+<div class="field"><label>TÉLÉPHONE DE L'EXPÉDITEUR</label><input id="sender" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX" required></div>
+<div class="field"><label>LIEU DE LIVRAISON</label><input id="deliveryAddress" type="text" placeholder="Rue, bâtiment, quartier"></div>
+<div class="field"><label>TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX"></div>
+<div class="field"><label>CE QU'IL FAUT LIVRER</label><select id="kind"><option value="">Choisir le type de livraison</option><option>E-commerce</option><option>Pharmacie</option><option>Courses diverses</option><option>Petits colis</option><option>Autre service</option></select></div>
+<div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div>
+<button class="primary" id="sendOrder">Confirmer la commande sur WhatsApp →</button>
 </div></div></div>
 <script>
 let installPrompt=null;const installBtn=document.getElementById('installBtn');
@@ -122,6 +118,7 @@ function showMap(){
    kenitraPolygon=new google.maps.Polygon({paths:kenitraCoords,strokeColor:'#16B8A6',strokeOpacity:.85,strokeWeight:2,fillColor:'#16B8A6',fillOpacity:.06,clickable:false});
    kenitraPolygon.setMap(map);
    map.addListener('idle',()=>updateCenterHint());
+   map.addListener('click',e=>setPoint('B',e.latLng,'Destination sélectionnée sur la carte'));
   }
   google.maps.event.trigger(map,'resize');getLocation();
  },180);
@@ -152,7 +149,7 @@ async function getLocation(){
   pickup={lat:p.coords.latitude,lng:p.coords.longitude};
   const point=new google.maps.LatLng(pickup.lat,pickup.lng);
   pickupText=await reverseGeocode(point)||pickup.lat.toFixed(5)+', '+pickup.lng.toFixed(5);
-  label.textContent=pickupText;document.getElementById('searchA').value=pickupText;state.textContent='Position détectée ✓';
+  label.textContent='Départ : '+pickupText;document.getElementById('searchA').value=pickupText;document.getElementById('pickupAddress').value=pickupText;document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : choisissez votre destination';state.textContent='Position détectée ✓';
   map.setCenter(point);map.setZoom(16);
   if(pickupMarker)pickupMarker.setMap(null);
   pickupMarker=new google.maps.Marker({position:point,map,title:'Votre position de départ',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
@@ -167,18 +164,21 @@ function setPoint(which,location,name){
  }
  if(which==='A'){
   pickup=pos;pickupText=name;
-  document.getElementById('pickupLabel').textContent=name;
+  document.getElementById('pickupLabel').textContent='Départ : '+name;
+  document.getElementById('pickupAddress').value=name;
   document.getElementById('searchA').value=name;
   if(pickupMarker)pickupMarker.setMap(null);
   pickupMarker=new google.maps.Marker({position:location,map,title:'Départ A',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
  }else{
   destination=pos;destinationText=name;
   document.getElementById('searchB').value=name;
+  document.getElementById('deliveryAddress').value=name;
   document.getElementById('destLabel').textContent=name;
   if(destMarker)destMarker.setMap(null);
   destMarker=new google.maps.Marker({position:location,map,title:'Destination B',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
  }
  map.panTo(location);map.setZoom(16);
+ document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : '+(destinationText||'choisissez votre destination');
  if(pickup&&destination)drawRoute();
 }
 function drawRoute(){
@@ -236,6 +236,8 @@ async function confirmDestination(){
   setPoint('B',point,'Destination sur la carte');
  }
  document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
+ document.getElementById('pickupAddress').value=pickupText;
+ document.getElementById('deliveryAddress').value=destinationText;
  sheet.classList.add('open');
  if(pickup&&destination)drawRoute();
 }
@@ -244,31 +246,19 @@ document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('act
 document.getElementById('destinationBtn').onclick=confirmDestination;
 document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
 document.getElementById('sendOrder').onclick=()=>{
- const kind=document.querySelector('input[name="kind"]:checked')?.value;
+ const kind=document.getElementById('kind').value;
  const sender=document.getElementById('sender').value.trim();
- if(!pickup){alert('La position de départ GPS est nécessaire. Autorisez la localisation puis réessayez.');return;}
- if(!destination){alert('Veuillez choisir la destination sur la carte.');return;}
- if(!kind){alert('Veuillez choisir le type de livraison.');return;}
- if(!sender){alert('Veuillez saisir votre numéro de téléphone.');return;}
- const receiver=document.getElementById('receiver').value.trim(),notes=document.getElementById('notes').value.trim();
+ const pickupAddress=document.getElementById('pickupAddress').value.trim()||pickupText;
+ const deliveryAddress=document.getElementById('deliveryAddress').value.trim()||destinationText;
+ const receiver=document.getElementById('receiver').value.trim();
+ const notes=document.getElementById('notes').value.trim();
+ const handover=document.querySelector('input[name="handover"]:checked')?.value||'Devant le bâtiment';
+ if(!pickup||!destination){alert('Veuillez sélectionner le départ et la destination.');return;}
+ if(!sender){alert('Veuillez saisir le téléphone de l’expéditeur.');return;}
+ if(!kind){alert('Veuillez choisir ce qu’il faut livrer.');return;}
  const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickup.lat+','+pickup.lng)+'&destination='+encodeURIComponent(destination.lat+','+destination.lng);
- const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Départ : '+pickupText,'🏁 Destination : '+destinationText,'📦 Type : '+kind,'🤝 Remise : '+document.getElementById('handover').value,'📞 Client : '+sender,'📞 Destinataire : '+(receiver||'Non renseigné'),'📝 Instructions : '+(notes||'Aucune'),'🗺️ Navigation : '+link].join('\n');
+ const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Lieu de prise en charge : '+pickupAddress,'🏁 Lieu de livraison : '+deliveryAddress,'📦 Contenu / Type : '+kind,'🤝 Mode de remise : '+handover,'📞 Téléphone expéditeur : '+sender,'📞 Téléphone destinataire : '+(receiver||'Non renseigné'),'📝 Commentaire : '+(notes||'Aucun'),'🗺️ Itinéraire : '+link].join('\n');
  window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');
 };
 </script>
-<script>
-let installPrompt=null;const installBtn=document.getElementById('installBtn');
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
-installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-const home=document.getElementById('homeScreen'),mapScreen=document.getElementById('mapScreen'),sheet=document.getElementById('orderSheet');
-let map=null,pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
-const kenitra=[34.261, -6.580];let pickupMarker=null,destMarker=null;
-function showMap(){home.classList.remove('active');mapScreen.classList.add('active');setTimeout(()=>{if(!map){map=L.map('map',{zoomControl:false}).setView(kenitra,14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);map.on('click',async e=>{destination={lat:e.latlng.lat,lng:e.latlng.lng};if(destMarker)map.removeLayer(destMarker);destMarker=L.marker(e.latlng).addTo(map);destinationText=await reverseGeocode(destination);document.getElementById('destLabel').textContent=destinationText;});}map.invalidateSize();getLocation();},150);}
-function getLocation(){const state=document.getElementById('gpsState'),label=document.getElementById('pickupLabel');if(!navigator.geolocation){state.textContent='GPS indisponible';label.textContent='Position non disponible';return;}state.textContent='Recherche GPS…';navigator.geolocation.getCurrentPosition(async p=>{pickup={lat:p.coords.latitude,lng:p.coords.longitude};pickupText=await reverseGeocode(pickup);label.textContent=pickupText;state.textContent='Position détectée ✓';map.setView([pickup.lat,pickup.lng],16);if(pickupMarker)map.removeLayer(pickupMarker);pickupMarker=L.marker([pickup.lat,pickup.lng]).addTo(map).bindPopup('Votre position de départ').openPopup();},()=>{state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});}
-async function reverseGeocode(p){try{const u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+p.lat+'&lon='+p.lng;const r=await fetch(u);const d=await r.json();return d.display_name||p.lat.toFixed(5)+', '+p.lng.toFixed(5);}catch{return p.lat.toFixed(5)+', '+p.lng.toFixed(5);}}
-document.getElementById('startBtn').onclick=showMap;document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
-document.getElementById('destinationBtn').onclick=()=>{if(!destination){alert('Choisissez d’abord le point de destination en appuyant sur la carte.');return;}document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;sheet.classList.add('open');};
-document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
-document.getElementById('sendOrder').onclick=()=>{const kind=document.querySelector('input[name="kind"]:checked')?.value;const sender=document.getElementById('sender').value.trim();if(!destination){alert('Veuillez choisir la destination sur la carte.');return;}if(!kind){alert('Veuillez choisir le type de livraison.');return;}if(!sender){alert('Veuillez saisir votre numéro de téléphone.');return;}const receiver=document.getElementById('receiver').value.trim();const notes=document.getElementById('notes').value.trim();const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickupText)+'&destination='+encodeURIComponent(destinationText);const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Départ : '+pickupText,'🏁 Destination : '+destinationText,'📦 Type : '+kind,'🤝 Remise : '+document.getElementById('handover').value,'📞 Client : '+sender,'📞 Destinataire : '+(receiver||'Non renseigné'),'📝 Instructions : '+(notes||'Aucune'),'🗺️ Navigation : '+link].join('\n');window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');};
-</script></body></html>
+</body></html>

@@ -1,71 +1,85 @@
 <!doctype html>
-<html lang="fr">
-<head>
+<html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#102536"><meta name="description" content="Commandez votre livraison JibLi-vraison à Kénitra.">
+<meta name="theme-color" content="#102536"><meta name="description" content="JibLi-vraison, livraison à Kénitra">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../file_00000000c4008243bf18120f7d1977ef.png">
-<title>JibLi-vraison App | Commander</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>JibLi-vraison</title>
 <style>
 :root{--navy:#102536;--teal:#16B8A6;--paper:#F4F7F8;--coral:#FF795E;--ink:#152633;--muted:#667985;--line:#dce5e9}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-header{background:var(--navy);color:#fff;padding:14px 18px 22px;border-radius:0 0 24px 24px}
-.top{max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.2px}.brand img{width:48px;height:42px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
-.install{border:1px solid #6b8494;background:#1a3b50;color:white;border-radius:11px;padding:9px 12px;font-weight:750}
-.headline{max-width:720px;margin:20px auto 0}.headline small{color:#8de6dc;font-weight:800;letter-spacing:1.3px}.headline h1{font-size:clamp(27px,6vw,38px);line-height:1.1;margin:8px 0}.headline p{margin:0;color:#c4d3dc;font-size:14px}
-main{max-width:720px;margin:18px auto 40px;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px #17384b0a}
-.progress{display:flex;gap:8px;margin-bottom:15px}.progress span{height:5px;flex:1;background:#dce5e9;border-radius:9px}.progress span:first-child{background:var(--teal)}
-h2{font-size:18px;margin:0 0 5px}.hint{font-size:13px;color:var(--muted);margin:0 0 16px}
-.field{display:block;margin:13px 0}.field label{display:block;font-size:12px;font-weight:800;color:#425967;margin-bottom:7px}
-input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;background:#fbfcfd;padding:14px;font:inherit;font-size:15px;color:var(--ink);outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px #16b8a61c}
-.location{display:flex;gap:8px}.location input{min-width:0}.gps{border:0;border-radius:12px;background:#e4f7f4;color:#087e72;padding:0 13px;font-weight:800;white-space:nowrap}
-.mapbox{height:155px;border-radius:15px;background:linear-gradient(135deg,#e5f0f2,#d7e8e9);display:grid;place-items:center;color:#46616d;text-align:center;padding:15px;position:relative;overflow:hidden}
-.mapbox:before,.mapbox:after{content:"";position:absolute;background:#fff9;height:18px;width:130%;transform:rotate(-18deg);top:45%}.mapbox:after{transform:rotate(35deg);top:20%}
-.mapcontent{position:relative;z-index:1;background:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 5px 18px #1025361a;font-size:13px;font-weight:800}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choice{border:1px solid var(--line);border-radius:13px;padding:12px;display:flex;gap:9px;align-items:center;font-size:13px;font-weight:750;cursor:pointer}.choice:has(input:checked){border-color:var(--teal);background:#eaf9f7}.choice input{width:auto;accent-color:var(--teal)}
-.primary{width:100%;border:0;border-radius:14px;background:var(--teal);color:#062d2b;padding:16px;font-size:16px;font-weight:900;box-shadow:0 9px 20px #16b8a62b}
-.secondary{width:100%;border:1px solid var(--line);background:white;color:var(--navy);padding:13px;border-radius:13px;font-weight:800;margin-top:9px}
-.notice{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 2px 0}.tag{display:inline-block;background:#fff0ec;color:#b94d39;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:800}
-footer{text-align:center;color:#71838d;font-size:12px;padding:0 15px 25px}
-@media(max-width:430px){.grid{grid-template-columns:1fr}.install{font-size:12px;padding:8px}.panel{padding:15px}}
-</style>
-</head>
-<body>
-<header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="JibLi-vraison"><span>JibLi-vraison</span></div><button class="install" id="installBtn" hidden>＋ Installer l’app</button></div>
-<div class="headline"><small>LIVRAISON À KÉNITRA</small><h1>Votre livraison,<br>en quelques étapes.</h1><p>Indiquez le trajet et les informations du colis. Nous confirmons votre demande sur WhatsApp.</p></div></header>
-<main>
-<form id="orderForm">
-<div class="panel"><div class="progress"><span></span><span></span><span></span></div><h2>1. Votre trajet</h2><p class="hint">Où faut-il récupérer et déposer votre colis ?</p>
-<div class="mapbox"><div class="mapcontent">📍 Les adresses de départ et d’arrivée<br><span style="font-weight:500;color:#71838d">seront indiquées ci-dessous</span></div></div>
-<div class="field"><label for="pickup">POINT DE DÉPART</label><div class="location"><input id="pickup" required placeholder="Adresse de récupération"><button type="button" class="gps" data-target="pickup">◎ GPS</button></div></div>
-<div class="field"><label for="dropoff">DESTINATION</label><div class="location"><input id="dropoff" required placeholder="Adresse de livraison"><button type="button" class="gps" data-target="dropoff">◎ GPS</button></div></div>
-</div>
-<div class="panel"><h2>2. Type de livraison</h2><p class="hint">Choisissez le service souhaité.</p>
-<div class="grid">
-<label class="choice"><input type="radio" name="kind" value="E-commerce" required> 🛍️ E-commerce</label>
-<label class="choice"><input type="radio" name="kind" value="Pharmacie"> 💊 Pharmacie</label>
-<label class="choice"><input type="radio" name="kind" value="Courses diverses"> 🛒 Courses diverses</label>
-<label class="choice"><input type="radio" name="kind" value="Petits colis"> 📦 Petits colis</label>
-<label class="choice"><input type="radio" name="kind" value="Autre service"> ✳️ Autre service</label>
-</div>
-<div class="field"><label for="handover">MODE DE REMISE</label><select id="handover"><option value="Remise devant le bâtiment">Devant le bâtiment</option><option value="Remise à la porte">Jusqu’à la porte</option></select></div>
-</div>
-<div class="panel"><h2>3. Coordonnées</h2><p class="hint">Pour que le livreur puisse vous contacter.</p>
-<div class="field"><label for="sender">TÉLÉPHONE DU CLIENT</label><input id="sender" type="tel" inputmode="tel" required placeholder="06XXXXXXXX"></div>
-<div class="field"><label for="receiver">TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></div>
-<div class="field"><label for="notes">INSTRUCTIONS (FACULTATIF)</label><textarea id="notes" rows="3" placeholder="Détails utiles pour la récupération ou la livraison…"></textarea></div>
-<button class="primary" type="submit">Envoyer ma demande sur WhatsApp →</button>
-<p class="notice">L’envoi ouvre WhatsApp avec le récapitulatif de votre demande. Le tarif et la disponibilité seront confirmés avant la livraison.</p>
-</div>
-</form>
-</main><footer>JibLi-vraison · Quand les autres s’arrêtent, JibLi-vraison continue !</footer>
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.screen{display:none;min-height:100dvh}.screen.active{display:block}
+header{background:var(--navy);color:#fff;padding:18px 18px 30px;border-radius:0 0 26px 26px}
+.top{max-width:680px;margin:auto;display:flex;align-items:center;gap:11px}.brand img{width:64px;height:52px;object-fit:contain;background:white;border-radius:10px;padding:4px}.brandname{font-size:20px;font-weight:900}.pill{margin-left:auto;border:1px solid #648091;border-radius:99px;padding:7px 10px;font-size:11px;color:#c7d8df}
+.hero{max-width:680px;margin:36px auto 0;padding:0 18px}.eyebrow{font-size:11px;letter-spacing:1.6px;color:#8de6dc;font-weight:900}.hero h1{font-size:clamp(34px,8vw,49px);line-height:1.06;margin:12px 0}.hero p{color:#c5d5dd;line-height:1.7;font-size:15px}.features{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:25px 0}.feature{border:1px solid #385365;background:#183448;border-radius:14px;padding:14px;color:#e7f0f3;font-size:13px}.feature b{display:block;font-size:20px;margin-bottom:5px}
+.cta{width:100%;border:0;border-radius:15px;background:var(--teal);color:#082e2b;padding:17px;font-weight:900;font-size:17px;box-shadow:0 9px 25px #16b8a640}
+.install{display:block;margin:13px auto 0;border:1px solid #658092;background:transparent;color:#e9f3f6;border-radius:12px;padding:11px 15px;font-weight:750}
+.brandfoot{text-align:center;color:#71838d;font-size:11px;padding:22px}
+#mapScreen{height:100dvh;background:var(--paper);position:relative}
+.maphead{position:absolute;z-index:700;top:0;left:0;right:0;padding:12px;background:linear-gradient(#f4f7f8 78%,transparent)}
+.mapbar{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto;background:white;border-radius:15px;padding:10px 13px;box-shadow:0 5px 18px #10253620}
+.back{border:0;background:#eaf2f4;color:var(--navy);border-radius:10px;padding:10px 12px;font-weight:900}
+.mapbrand{font-weight:900;color:var(--navy)}.gpsstate{margin-left:auto;color:#087e72;font-size:11px;font-weight:800}
+#map{position:absolute;inset:0;z-index:1}
+.mapbottom{position:absolute;z-index:650;bottom:0;left:0;right:0;padding:18px 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#f4f7f8 12%);pointer-events:none}
+.mapcard{max-width:680px;margin:auto;background:white;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 8px 28px #10253620;pointer-events:auto}
+.mapcard small{color:var(--muted);font-weight:800;letter-spacing:.7px}.mapcard h2{font-size:18px;margin:5px 0 12px}
+.destbtn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f7fafb;border:1px solid var(--line);border-radius:13px;padding:15px;color:var(--ink);font-weight:750}
+.destbtn .pin{font-size:20px}.destbtn .placeholder{color:#81929b;font-weight:600}
+.mapnote{font-size:11px;color:var(--muted);margin:10px 2px 0}
+.sheet{position:fixed;z-index:1200;inset:0;background:#10253680;display:none;align-items:flex-end}.sheet.open{display:flex}
+.sheetbody{width:100%;max-height:92dvh;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:19px 16px max(22px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #10253630}
+.sheettop{display:flex;align-items:center;justify-content:space-between;max-width:680px;margin:0 auto 12px}.sheettop h2{margin:0;font-size:19px}.close{border:0;background:#e5eef1;border-radius:10px;padding:9px 12px;font-weight:900}
+.sheetinner{max-width:680px;margin:auto}.field{margin:12px 0}.field label{display:block;font-size:11px;font-weight:900;color:#526875;margin:0 0 7px}
+input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;background:white;padding:14px;font-size:15px;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px #16b8a61c}
+.suggest{font-size:12px;color:var(--muted);margin:6px 2px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.choice{border:1px solid var(--line);border-radius:12px;padding:12px;background:white;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750}.choice:has(input:checked){border-color:var(--teal);background:#e9f9f6}.choice input{width:auto;accent-color:var(--teal)}
+.primary{width:100%;border:0;border-radius:14px;background:var(--teal);color:#082e2b;padding:16px;font-weight:900;font-size:16px;margin-top:12px}
+.summary{background:#eaf5f5;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin:10px 0}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.hero{margin-top:28px}.features{gap:8px}.feature{padding:12px}}
+</style></head><body>
+<section id="homeScreen" class="screen active">
+<header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="Logo JibLi"></div><div class="brandname">JibLi-vraison</div><span class="pill">KÉNITRA</span></div>
+<div class="hero"><div class="eyebrow">SERVICE DE LIVRAISON À MOTO</div><h1>Votre colis.<br>Notre priorité.</h1><p>Une livraison simple et rapide à Kénitra. Indiquez votre position, choisissez votre destination et envoyez votre demande directement à JibLi-vraison.</p>
+<div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation de votre demande sur WhatsApp</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
+<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
+<div class="brandfoot">Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
+
+<section id="mapScreen" class="screen">
+<div id="map"></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div></div>
+<div class="mapbottom"><div class="mapcard"><small>VOTRE POSITION DE DÉPART</small><h2 id="pickupLabel">Détection de votre position…</h2><button class="destbtn" id="destinationBtn"><span class="pin">📍</span><span class="placeholder" id="destLabel">Appuyez ici pour choisir le destinataire</span><span style="margin-left:auto">›</span></button><p class="mapnote">Votre position est récupérée automatiquement si vous autorisez l’accès GPS. Appuyez sur la carte pour choisir le point de destination.</p></div></div>
+</section>
+
+<div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Finaliser votre livraison</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
+<div class="summary" id="routeSummary">Départ : localisation en cours<br>Destination : non sélectionnée</div>
+<div class="field"><label>TYPE DE LIVRAISON</label><div class="grid">
+<label class="choice"><input type="radio" name="kind" value="E-commerce">🛍️ E-commerce</label>
+<label class="choice"><input type="radio" name="kind" value="Pharmacie">💊 Pharmacie</label>
+<label class="choice"><input type="radio" name="kind" value="Courses diverses">🛒 Courses diverses</label>
+<label class="choice"><input type="radio" name="kind" value="Petits colis">📦 Petits colis</label>
+<label class="choice"><input type="radio" name="kind" value="Autre service">✳️ Autre service</label>
+</div></div>
+<div class="field"><label>MODE DE REMISE</label><select id="handover"><option>Devant le bâtiment</option><option>Jusqu’à la porte</option></select></div>
+<div class="field"><label>TÉLÉPHONE DU CLIENT</label><input id="sender" type="tel" inputmode="tel" placeholder="06XXXXXXXX" required></div>
+<div class="field"><label>TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></div>
+<div class="field"><label>INSTRUCTIONS (FACULTATIF)</label><textarea id="notes" rows="2" placeholder="Informations utiles…"></textarea></div>
+<button class="primary" id="sendOrder">Commander sur WhatsApp →</button>
+</div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let installPrompt=null;const installBtn=document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
 installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
-document.querySelectorAll('.gps').forEach(btn=>btn.addEventListener('click',()=>{const target=document.getElementById(btn.dataset.target);if(!navigator.geolocation){alert('La géolocalisation n’est pas disponible sur cet appareil.');return;}btn.textContent='…';navigator.geolocation.getCurrentPosition(pos=>{target.value=pos.coords.latitude.toFixed(6)+', '+pos.coords.longitude.toFixed(6);btn.textContent='◎ GPS';},()=>{alert('Impossible de récupérer votre position. Vérifiez l’autorisation GPS.');btn.textContent='◎ GPS';},{enableHighAccuracy:true,timeout:12000});}));
-document.getElementById('orderForm').addEventListener('submit',e=>{e.preventDefault();const f=id=>document.getElementById(id).value.trim();const kind=document.querySelector('input[name="kind"]:checked')?.value;if(!kind)return;const text=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📦 Service : '+kind,'📍 Départ : '+f('pickup'),'🏁 Destination : '+f('dropoff'),'🤝 Remise : '+f('handover'),'📞 Client : '+f('sender'),'📞 Destinataire : '+(f('receiver')||'Non renseigné'),'📝 Instructions : '+(f('notes')||'Aucune'),'🗺️ Trajet : https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(f('pickup'))+'&destination='+encodeURIComponent(f('dropoff'))].join('\n');window.open('https://wa.me/212634084543?text='+encodeURIComponent(text),'_blank');});
-</script>
-</body></html>
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const home=document.getElementById('homeScreen'),mapScreen=document.getElementById('mapScreen'),sheet=document.getElementById('orderSheet');
+let map=null,pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
+const kenitra=[34.261, -6.580];let pickupMarker=null,destMarker=null;
+function showMap(){home.classList.remove('active');mapScreen.classList.add('active');setTimeout(()=>{if(!map){map=L.map('map',{zoomControl:false}).setView(kenitra,14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);map.on('click',async e=>{destination={lat:e.latlng.lat,lng:e.latlng.lng};if(destMarker)map.removeLayer(destMarker);destMarker=L.marker(e.latlng).addTo(map);destinationText=await reverseGeocode(destination);document.getElementById('destLabel').textContent=destinationText;});}map.invalidateSize();getLocation();},150);}
+function getLocation(){const state=document.getElementById('gpsState'),label=document.getElementById('pickupLabel');if(!navigator.geolocation){state.textContent='GPS indisponible';label.textContent='Position non disponible';return;}state.textContent='Recherche GPS…';navigator.geolocation.getCurrentPosition(async p=>{pickup={lat:p.coords.latitude,lng:p.coords.longitude};pickupText=await reverseGeocode(pickup);label.textContent=pickupText;state.textContent='Position détectée ✓';map.setView([pickup.lat,pickup.lng],16);if(pickupMarker)map.removeLayer(pickupMarker);pickupMarker=L.marker([pickup.lat,pickup.lng]).addTo(map).bindPopup('Votre position de départ').openPopup();},()=>{state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});}
+async function reverseGeocode(p){try{const u='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+p.lat+'&lon='+p.lng;const r=await fetch(u);const d=await r.json();return d.display_name||p.lat.toFixed(5)+', '+p.lng.toFixed(5);}catch{return p.lat.toFixed(5)+', '+p.lng.toFixed(5);}}
+document.getElementById('startBtn').onclick=showMap;document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
+document.getElementById('destinationBtn').onclick=()=>{if(!destination){alert('Choisissez d’abord le point de destination en appuyant sur la carte.');return;}document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;sheet.classList.add('open');};
+document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
+document.getElementById('sendOrder').onclick=()=>{const kind=document.querySelector('input[name="kind"]:checked')?.value;const sender=document.getElementById('sender').value.trim();if(!destination){alert('Veuillez choisir la destination sur la carte.');return;}if(!kind){alert('Veuillez choisir le type de livraison.');return;}if(!sender){alert('Veuillez saisir votre numéro de téléphone.');return;}const receiver=document.getElementById('receiver').value.trim();const notes=document.getElementById('notes').value.trim();const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickupText)+'&destination='+encodeURIComponent(destinationText);const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Départ : '+pickupText,'🏁 Destination : '+destinationText,'📦 Type : '+kind,'🤝 Remise : '+document.getElementById('handover').value,'📞 Client : '+sender,'📞 Destinataire : '+(receiver||'Non renseigné'),'📝 Instructions : '+(notes||'Aucune'),'🗺️ Navigation : '+link].join('\n');window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');};
+</script></body></html>

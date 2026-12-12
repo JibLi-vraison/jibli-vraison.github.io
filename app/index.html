@@ -169,6 +169,11 @@ async function getLocation(){
 function setPoint(which,location,name){
  const pos={lat:location.lat(),lng:location.lng()};
  if(!google.maps.geometry.poly.containsLocation(location,kenitraPolygon)){
+  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : destination hors zone de livraison de Kénitra.';
+  const box=document.getElementById('priceBox');box.hidden=false;box.classList.add('unavailable');
+  document.getElementById('priceLabel').textContent='HORS ZONE';
+  document.getElementById('estimatedPrice').textContent='Non disponible';
+  document.getElementById('priceMeta').textContent='Choisissez une destination située dans la zone de livraison.';
   alert('Ce lieu est en dehors de la zone de livraison de Kénitra.');return;
  }
  if(which==='A'){

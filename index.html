@@ -829,8 +829,12 @@ function useCurrentLocation(isDep) {
                     ? (getBestAreaName(results) || results[0].formatted_address || "")
                     : "";
                 if (!address) {
+                    const diagnostic = "Google Geocoding : " + status +
+                        (results && results.length ? " (" + results.length + " résultat(s), sans adresse exploitable)" : " (aucun résultat)");
                     document.getElementById("status").innerText =
-                        "Nom du lieu indisponible (Google Geocoding : " + status + "). Les coordonnées GPS sont conservées.";
+                        "Nom du lieu indisponible. " + diagnostic + ". Coordonnées GPS conservées.";
+                    alert("Le GPS fonctionne, mais Google n’a pas retourné le nom du lieu.\n\n" +
+                        diagnostic + "\n\nEnvoyez-moi une capture de ce message.");
                 }
                 if (isDep) {
                     depCoord = pos;

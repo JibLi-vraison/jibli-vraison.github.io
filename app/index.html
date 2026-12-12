@@ -258,50 +258,62 @@ function choosePlacePrediction(which,pred){
  box.hidden=false;box.classList.remove('unavailable');
  document.getElementById('priceLabel').textContent='RÉCUPÉRATION DE LA DESTINATION…';
  document.getElementById('estimatedPrice').textContent='…';
- document.getElementById('priceMeta').textContent='Recherche des coordonnées Google Maps';
+ document.getElementById('priceMeta').textContent='Connexion à Google Maps…';
  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : récupération de la destination…';
  let finished=false;
- const finishWithLocation=(location,formattedName)=>{
+ const accept=(location,address)=>{
   if(finished)return;finished=true;
   if(location){
-   setPoint(which,location,formattedName||pred.description);
-  }else{
-   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Impossible de localiser B. Essayez un autre résultat ou choisissez sur la carte.';
-   box.hidden=false;box.classList.add('unavailable');
-   document.getElementById('priceLabel').textContent='DESTINATION INTROUVABLE';
-   document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Google Maps n’a pas fourni les coordonnées. Vérifiez les restrictions et les API Places/Geocoding.';
+   setPoint(which,location,address||pred.description);
+   return;
   }
+  box.hidden=false;box.classList.add('unavailable');
+  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Google Maps n’a pas pu localiser cette adresse.';
+  document.getElementById('priceLabel').textContent='ADRESSE NON LOCALISÉE';
+  document.getElementById('estimatedPrice').textContent='—';
+  document.getElementById('priceMeta').textContent='Essayez une autre suggestion ou choisissez le point B directement sur la carte.';
  };
- const fallbackGeocode=()=>{
-  geocoder.geocode({placeId:pred.place_id,region:'ma'},(results,status)=>{
+ const tryGeocoder=()=>{
+  geocoder.geocode({address:pred.description,componentRestrictions:{country:'MA'},region:'ma'},(results,status)=>{
    if(status==='OK'&&results&&results[0]&&results[0].geometry&&results[0].geometry.location){
-    finishWithLocation(results[0].geometry.location,results[0].formatted_address||pred.description);
+    accept(results[0].geometry.location,results[0].formatted_address||pred.description);
    }else{
-    geocoder.geocode({address:pred.description,componentRestrictions:{country:'MA'},region:'ma'},(byAddress,addressStatus)=>{
-     if(addressStatus==='OK'&&byAddress&&byAddress[0]&&byAddress[0].geometry&&byAddress[0].geometry.location){
-      finishWithLocation(byAddress[0].geometry.location,byAddress[0].formatted_address||pred.description);
-     }else finishWithLocation(null,'');
-    });
+    box.classList.add('unavailable');
+    document.getElementById('priceLabel').textContent='ERREUR GOOGLE MAPS';
+    document.getElementById('estimatedPrice').textContent=status||'Échec';
+    document.getElementById('priceMeta').textContent='Geocoding : '+status+'. Vérifiez l’API Geocoding dans Google Cloud Console.';
+    document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Adresse non reconnue par Google Maps.';
+    finished=true;
    }
   });
  };
- const timeout=setTimeout(()=>fallbackGeocode(),5000);
- placesService.getDetails({placeId:pred.place_id,fields:['name','formatted_address','geometry']},(place,status)=>{
+ let fallbackTimer=setTimeout(()=>{
+  if(!finished){
+   document.getElementById('priceMeta').textContent='Google Places ne répond pas. Essai avec Geocoding…';
+   tryGeocoder();
+  }
+ },3500);
+ const service=new google.maps.places.PlacesService(map);
+ service.getDetails({placeId:pred.place_id},(place,status)=>{
+  clearTimeout(fallbackTimer);
   if(finished)return;
   if(status==='OK'&&place&&place.geometry&&place.geometry.location){
-   clearTimeout(timeout);
-   finishWithLocation(place.geometry.location,place.formatted_address||place.name||pred.description);
+   accept(place.geometry.location,place.formatted_address||place.name||pred.description);
   }else{
-   clearTimeout(timeout);
-   fallbackGeocode();
+   document.getElementById('priceMeta').textContent='Places Details : '+status+'. Essai avec Geocoding…';
+   tryGeocoder();
   }
  });
  setTimeout(()=>{
   if(!finished){
-   document.getElementById('priceMeta').textContent='Google Maps tarde في تحديد المكان…';
+   finished=true;
+   box.classList.add('unavailable');
+   document.getElementById('priceLabel').textContent='GOOGLE MAPS NE RÉPOND PAS';
+   document.getElementById('estimatedPrice').textContent='—';
+   document.getElementById('priceMeta').textContent='Aucune réponse de Places/Geocoding. Il faut vérifier les API activées et la facturation du projet Google Cloud.';
+   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Impossible de localiser B pour le moment.';
   }
- },9000);
+ },12000);
 }
 function searchPlaces(which,value){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');

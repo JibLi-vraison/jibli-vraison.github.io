@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102536"><meta name="description" content="JibLi-vraison, livraison à Kénitra">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../file_00000000c4008243bf18120f7d1977ef.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA0nXHHyHRpw1vMo-TmUeD79M7biu5ZXe0&libraries=places,geometry"></script>
 <title>JibLi-vraison</title>
 <style>
 :root{--navy:#102536;--teal:#16B8A6;--paper:#F4F7F8;--coral:#FF795E;--ink:#152633;--muted:#667985;--line:#dce5e9}
@@ -66,7 +66,114 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="field"><label>INSTRUCTIONS (FACULTATIF)</label><textarea id="notes" rows="2" placeholder="Informations utiles…"></textarea></div>
 <button class="primary" id="sendOrder">Commander sur WhatsApp →</button>
 </div></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let installPrompt=null;const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
+installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+const home=document.getElementById('homeScreen'),mapScreen=document.getElementById('mapScreen'),sheet=document.getElementById('orderSheet');
+const kenitraCenter={lat:34.2610,lng:-6.5802};
+const kenitraCoords=[
+ {lat:34.3500,lng:-6.6500},{lat:34.3500,lng:-6.5300},
+ {lat:34.2500,lng:-6.5100},{lat:34.1800,lng:-6.5300},
+ {lat:34.1800,lng:-6.6200},{lat:34.2000,lng:-6.6800},
+ {lat:34.3000,lng:-6.6800}
+];
+let map=null,geocoder=null,directionsService=null,directionsRenderer=null,kenitraPolygon=null;
+let pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
+let pickupMarker=null,destMarker=null;
+
+function showMap(){
+ home.classList.remove('active');mapScreen.classList.add('active');
+ setTimeout(()=>{if(!map){
+   map=new google.maps.Map(document.getElementById('map'),{
+    center:kenitraCenter,zoom:14,disableDefaultUI:true,zoomControl:true,
+    gestureHandling:'greedy',clickableIcons:false,fullscreenControl:false,
+    streetViewControl:false,mapTypeControl:false
+   });
+   geocoder=new google.maps.Geocoder();
+   directionsService=new google.maps.DirectionsService();
+   directionsRenderer=new google.maps.DirectionsRenderer({map,suppressMarkers:true,polylineOptions:{strokeColor:'#16B8A6',strokeWeight:6,strokeOpacity:.9}});
+   kenitraPolygon=new google.maps.Polygon({paths:kenitraCoords,strokeColor:'#16B8A6',strokeOpacity:.85,strokeWeight:2,fillColor:'#16B8A6',fillOpacity:.06,clickable:false});
+   kenitraPolygon.setMap(map);
+   map.addListener('click',e=>selectDestination(e.latLng));
+  }
+  google.maps.event.trigger(map,'resize');getLocation();
+ },180);
+}
+function reverseGeocode(point){
+ return new Promise(resolve=>{
+  geocoder.geocode({location:point,language:'fr',region:'ma'},(results,status)=>{
+   if(status==='OK'&&results&&results.length){
+    const preferred=['neighborhood','sublocality_level_2','sublocality_level_1','sublocality','administrative_area_level_3','locality'];
+    let area='';
+    for(const type of preferred){
+     for(const result of results){
+      const c=(result.address_components||[]).find(x=>x.types.includes(type));
+      if(c&&c.long_name){area=c.long_name;break;}
+     }
+     if(area)break;
+    }
+    resolve(area||results[0].formatted_address||'');
+   }else resolve('');
+  });
+ });
+}
+async function getLocation(){
+ const state=document.getElementById('gpsState'),label=document.getElementById('pickupLabel');
+ if(!navigator.geolocation){state.textContent='GPS indisponible';label.textContent='Position non disponible';return;}
+ state.textContent='Recherche GPS…';
+ navigator.geolocation.getCurrentPosition(async p=>{
+  pickup={lat:p.coords.latitude,lng:p.coords.longitude};
+  const point=new google.maps.LatLng(pickup.lat,pickup.lng);
+  pickupText=await reverseGeocode(point)||pickup.lat.toFixed(5)+', '+pickup.lng.toFixed(5);
+  label.textContent=pickupText;state.textContent='Position détectée ✓';
+  map.setCenter(point);map.setZoom(16);
+  if(pickupMarker)pickupMarker.setMap(null);
+  pickupMarker=new google.maps.Marker({position:point,map,title:'Votre position de départ',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+ },()=>{
+  state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+async function selectDestination(point){
+ if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
+  alert('Cette destination est en dehors de la zone de livraison de Kénitra.');return;
+ }
+ destination={lat:point.lat(),lng:point.lng()};
+ if(destMarker)destMarker.setMap(null);
+ destMarker=new google.maps.Marker({position:point,map,title:'Destination',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+ document.getElementById('destLabel').textContent='Recherche de l’adresse…';
+ destinationText=await reverseGeocode(point)||destination.lat.toFixed(5)+', '+destination.lng.toFixed(5);
+ document.getElementById('destLabel').textContent=destinationText;
+ if(pickup){
+  directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
+   if(status==='OK')directionsRenderer.setDirections(response);
+   else directionsRenderer.set('directions',null);
+  });
+ }
+}
+document.getElementById('startBtn').onclick=showMap;
+document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
+document.getElementById('destinationBtn').onclick=()=>{
+ if(!destination){alert('Choisissez d’abord le point de destination en appuyant sur la carte.');return;}
+ document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
+ sheet.classList.add('open');
+};
+document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
+document.getElementById('sendOrder').onclick=()=>{
+ const kind=document.querySelector('input[name="kind"]:checked')?.value;
+ const sender=document.getElementById('sender').value.trim();
+ if(!pickup){alert('La position de départ GPS est nécessaire. Autorisez la localisation puis réessayez.');return;}
+ if(!destination){alert('Veuillez choisir la destination sur la carte.');return;}
+ if(!kind){alert('Veuillez choisir le type de livraison.');return;}
+ if(!sender){alert('Veuillez saisir votre numéro de téléphone.');return;}
+ const receiver=document.getElementById('receiver').value.trim(),notes=document.getElementById('notes').value.trim();
+ const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickup.lat+','+pickup.lng)+'&destination='+encodeURIComponent(destination.lat+','+destination.lng);
+ const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Départ : '+pickupText,'🏁 Destination : '+destinationText,'📦 Type : '+kind,'🤝 Remise : '+document.getElementById('handover').value,'📞 Client : '+sender,'📞 Destinataire : '+(receiver||'Non renseigné'),'📝 Instructions : '+(notes||'Aucune'),'🗺️ Navigation : '+link].join('\n');
+ window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');
+};
+</script>
 <script>
 let installPrompt=null;const installBtn=document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});

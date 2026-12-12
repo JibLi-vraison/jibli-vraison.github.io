@@ -40,6 +40,13 @@ header{background:var(--navy);color:#fff;padding:18px 18px 30px;border-radius:0 
 .center-pin{font-size:42px;line-height:1;filter:drop-shadow(0 3px 5px #0007)}
 .center-label{background:#fff;color:#102536;border:2px solid #16B8A6;border-radius:11px;padding:7px 11px;margin-bottom:5px;font-size:12px;font-weight:850;box-shadow:0 3px 12px #10253630;white-space:nowrap}
 .mapbottom{position:absolute;z-index:650;bottom:0;left:0;right:0;padding:18px 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#f4f7f8 12%);pointer-events:none}
+.price-box{margin:12px 0 8px;padding:14px 16px;border:1px solid #16B8A6;border-radius:14px;background:#eaf8f6;color:#102536}
+.price-box[hidden]{display:none}
+.price-box small{display:block;font-size:10px;font-weight:850;letter-spacing:.8px;color:#087e72}
+.price-box strong{display:block;font-size:30px;line-height:1.25;margin:4px 0}
+.price-box span{display:block;font-size:12px;color:#49636a}
+.price-box.unavailable{border-color:#e05252;background:#fff0f0}
+.price-box.unavailable small,.price-box.unavailable span{color:#a52c2c}
 .mapcard{max-width:680px;margin:auto;background:white;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 8px 28px #10253620;pointer-events:auto}
 .mapcard small{color:var(--muted);font-weight:800;letter-spacing:.7px}.mapcard h2{font-size:18px;margin:5px 0 12px}
 .destbtn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f7fafb;border:1px solid var(--line);border-radius:13px;padding:15px;color:var(--ink);font-weight:750}
@@ -69,7 +76,7 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
  <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Rechercher le départ (quartier, rue, lieu…)"><ul id="suggestA" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtn" type="button">GPS</button></div>
  <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div></div>
 </div></div>
-<div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
+<div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
 
 <div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Détails de la commande</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
@@ -101,6 +108,7 @@ let map=null,geocoder=null,directionsService=null,directionsRenderer=null,kenitr
 let autocompleteService=null,placesService=null,searchTimers={A:null,B:null};
 let pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
 let pickupMarker=null,destMarker=null;
+let currentPrice=null,currentDistance=null,currentTariff='',routeRequestId=0;
 
 function showMap(){
  home.classList.remove('active');mapScreen.classList.add('active');
@@ -153,6 +161,7 @@ async function getLocation(){
   map.setCenter(point);map.setZoom(16);
   if(pickupMarker)pickupMarker.setMap(null);
   pickupMarker=new google.maps.Marker({position:point,map,title:'Votre position de départ',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+  if(destination)drawRoute();
  },()=>{
   state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
@@ -183,10 +192,56 @@ function setPoint(which,location,name){
 }
 function drawRoute(){
  if(!pickup||!destination)return;
+ const requestId=++routeRequestId;
+ const box=document.getElementById('priceBox');
+ box.hidden=false;box.classList.remove('unavailable');
+ document.getElementById('priceLabel').textContent='CALCUL DU TARIF…';
+ document.getElementById('estimatedPrice').textContent='…';
+ document.getElementById('priceMeta').textContent='Calcul de la distance par Google Maps';
  directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
-  if(status==='OK')directionsRenderer.setDirections(response);
-  else directionsRenderer.set('directions',null);
+  if(requestId!==routeRequestId)return;
+  if(status==='OK'&&response.routes&&response.routes[0]){
+   directionsRenderer.setDirections(response);
+   const legs=response.routes[0].legs||[];
+   const meters=legs.reduce((sum,leg)=>sum+(leg.distance?.value||0),0);
+   currentDistance=meters/1000;
+   applyAppPricing(currentDistance);
+  }else{
+   directionsRenderer.set('directions',null);
+   currentPrice=null;currentDistance=null;currentTariff='';
+   box.hidden=false;box.classList.add('unavailable');
+   document.getElementById('priceLabel').textContent='TARIF INDISPONIBLE';
+   document.getElementById('estimatedPrice').textContent='—';
+   document.getElementById('priceMeta').textContent='Impossible de calculer cet itinéraire. Vérifiez les points A et B.';
+  }
  });
+}
+function getMoroccoHour(){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Casablanca',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+ return {hour:Number(v.hour),minute:Number(v.minute)};
+}
+function applyAppPricing(distanceKm){
+ const box=document.getElementById('priceBox');
+ const {hour}=getMoroccoHour();
+ const isNight=hour>=21&&hour<24;
+ currentTariff=isNight?'Tarif nuit':'Tarif normal';
+ let price=null;
+ if(distanceKm<=3)price=isNight?20:15;
+ else if(distanceKm<=4)price=isNight?23:18;
+ else if(distanceKm<=5)price=isNight?25:20;
+ else if(distanceKm<=6)price=isNight?27:22;
+ else if(distanceKm<=7)price=isNight?30:25;
+ else if(distanceKm<=8)price=isNight?32:27;
+ else if(distanceKm<=9)price=isNight?35:30;
+ else if(distanceKm<=10)price=isNight?37:32;
+ else if(distanceKm<=13)price=isNight?40:35;
+ currentPrice=price;
+ box.hidden=false;
+ box.classList.toggle('unavailable',price===null);
+ document.getElementById('priceLabel').textContent=price===null?'SERVICE NON DISPONIBLE':currentTariff.toUpperCase();
+ document.getElementById('estimatedPrice').textContent=price===null?'Non disponible':price+' DH';
+ document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km · Tarif appliqué selon l’heure au Maroc';
 }
 function searchPlaces(which,value){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');
@@ -236,6 +291,7 @@ async function confirmDestination(){
   setPoint('B',point,'Destination sur la carte');
  }
  document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
+ if(currentPrice!==null)document.getElementById('routeSummary').innerHTML+=' <br>Distance : '+currentDistance.toFixed(1)+' km<br>Tarif : '+currentPrice+' DH ('+currentTariff+')';
  document.getElementById('pickupAddress').value=pickupText;
  document.getElementById('deliveryAddress').value=destinationText;
  sheet.classList.add('open');
@@ -257,7 +313,8 @@ document.getElementById('sendOrder').onclick=()=>{
  if(!sender){alert('Veuillez saisir le téléphone de l’expéditeur.');return;}
  if(!kind){alert('Veuillez choisir ce qu’il faut livrer.');return;}
  const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickup.lat+','+pickup.lng)+'&destination='+encodeURIComponent(destination.lat+','+destination.lng);
- const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Lieu de prise en charge : '+pickupAddress,'🏁 Lieu de livraison : '+deliveryAddress,'📦 Contenu / Type : '+kind,'🤝 Mode de remise : '+handover,'📞 Téléphone expéditeur : '+sender,'📞 Téléphone destinataire : '+(receiver||'Non renseigné'),'📝 Commentaire : '+(notes||'Aucun'),'🗺️ Itinéraire : '+link].join('\n');
+ if(currentPrice===null||currentDistance===null){alert('Le tarif n’est pas encore calculé ou la distance dépasse 13 km.');return;}
+ const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Lieu de prise en charge : '+pickupAddress,'🏁 Lieu de livraison : '+deliveryAddress,'📏 Distance : '+currentDistance.toFixed(1)+' km','💰 Tarif : '+currentPrice+' DH ('+currentTariff+')','📦 Contenu / Type : '+kind,'🤝 Mode de remise : '+handover,'📞 Téléphone expéditeur : '+sender,'📞 Téléphone destinataire : '+(receiver||'Non renseigné'),'📝 Commentaire : '+(notes||'Aucun'),'🗺️ Itinéraire : '+link].join('\n');
  window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');
 };
 </script>

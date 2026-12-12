@@ -22,6 +22,9 @@ header{background:var(--navy);color:#fff;padding:18px 18px 30px;border-radius:0 
 .back{border:0;background:#eaf2f4;color:var(--navy);border-radius:10px;padding:10px 12px;font-weight:900}
 .mapbrand{font-weight:900;color:var(--navy)}.gpsstate{margin-left:auto;color:#087e72;font-size:11px;font-weight:800}
 #map{position:absolute;inset:0;z-index:1}
+.center-picker{position:absolute;z-index:500;top:50%;left:50%;transform:translate(-50%,-100%);pointer-events:none;text-align:center}
+.center-pin{font-size:42px;line-height:1;filter:drop-shadow(0 3px 5px #0007)}
+.center-label{background:#fff;color:#102536;border:2px solid #16B8A6;border-radius:11px;padding:7px 11px;margin-bottom:5px;font-size:12px;font-weight:850;box-shadow:0 3px 12px #10253630;white-space:nowrap}
 .mapbottom{position:absolute;z-index:650;bottom:0;left:0;right:0;padding:18px 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#f4f7f8 12%);pointer-events:none}
 .mapcard{max-width:680px;margin:auto;background:white;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 8px 28px #10253620;pointer-events:auto}
 .mapcard small{color:var(--muted);font-weight:800;letter-spacing:.7px}.mapcard h2{font-size:18px;margin:5px 0 12px}
@@ -47,8 +50,8 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="brandfoot">Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
 
 <section id="mapScreen" class="screen">
-<div id="map"></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div></div>
-<div class="mapbottom"><div class="mapcard"><small>VOTRE POSITION DE DÉPART</small><h2 id="pickupLabel">Détection de votre position…</h2><button class="destbtn" id="destinationBtn"><span class="pin">📍</span><span class="placeholder" id="destLabel">Appuyez ici pour choisir le destinataire</span><span style="margin-left:auto">›</span></button><p class="mapnote">Votre position est récupérée automatiquement si vous autorisez l’accès GPS. Appuyez sur la carte pour choisir le point de destination.</p></div></div>
+<div id="map"></div><div class="center-picker"><div class="center-label">Placez le point ici</div><div class="center-pin">📍</div></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div></div>
+<div class="mapbottom"><div class="mapcard"><small>VOTRE POSITION DE DÉPART</small><h2 id="pickupLabel">Détection de votre position…</h2><button class="destbtn" id="destinationBtn"><span class="pin">📍</span><span class="placeholder" id="destLabel">Déplacez la carte puis confirmez la destination</span><span style="margin-left:auto">›</span></button><p class="mapnote">Votre position est récupérée automatiquement si vous autorisez l’accès GPS. Appuyez sur la carte pour choisir le point de destination.</p></div></div>
 </section>
 
 <div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Finaliser votre livraison</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
@@ -97,7 +100,7 @@ function showMap(){
    directionsRenderer=new google.maps.DirectionsRenderer({map,suppressMarkers:true,polylineOptions:{strokeColor:'#16B8A6',strokeWeight:6,strokeOpacity:.9}});
    kenitraPolygon=new google.maps.Polygon({paths:kenitraCoords,strokeColor:'#16B8A6',strokeOpacity:.85,strokeWeight:2,fillColor:'#16B8A6',fillOpacity:.06,clickable:false});
    kenitraPolygon.setMap(map);
-   map.addListener('click',e=>selectDestination(e.latLng));
+   map.addListener('idle',()=>updateCenterHint());
   }
   google.maps.event.trigger(map,'resize');getLocation();
  },180);
@@ -136,15 +139,24 @@ async function getLocation(){
   state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
-async function selectDestination(point){
+async function updateCenterHint(){
+ if(!map||!geocoder)return;
+ const center=map.getCenter();
+ if(!center)return;
+ const label=document.querySelector('.center-label');
+ if(label)label.textContent='Destination au centre de la carte';
+}
+async function confirmDestination(){
+ const point=map.getCenter();
+ if(!point)return;
  if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
-  alert('Cette destination est en dehors de la zone de livraison de Kénitra.');return;
+  alert('Cette destination est en dehors de la zone de livraison de Kénitra. Déplacez la carte vers une zone couverte.');return;
  }
  destination={lat:point.lat(),lng:point.lng()};
  if(destMarker)destMarker.setMap(null);
  destMarker=new google.maps.Marker({position:point,map,title:'Destination',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
  document.getElementById('destLabel').textContent='Recherche de l’adresse…';
- destinationText=await reverseGeocode(point)||destination.lat.toFixed(5)+', '+destination.lng.toFixed(5);
+ destinationText=await reverseGeocode(point)||destination.lat.toFixed(5)+', '+destination.lng().toFixed(5);
  document.getElementById('destLabel').textContent=destinationText;
  if(pickup){
   directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
@@ -152,14 +164,12 @@ async function selectDestination(point){
    else directionsRenderer.set('directions',null);
   });
  }
+ document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
+ sheet.classList.add('open');
 }
 document.getElementById('startBtn').onclick=showMap;
 document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
-document.getElementById('destinationBtn').onclick=()=>{
- if(!destination){alert('Choisissez d’abord le point de destination en appuyant sur la carte.');return;}
- document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
- sheet.classList.add('open');
-};
+document.getElementById('destinationBtn').onclick=confirmDestination;
 document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
 document.getElementById('sendOrder').onclick=()=>{
  const kind=document.querySelector('input[name="kind"]:checked')?.value;

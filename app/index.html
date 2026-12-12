@@ -147,25 +147,32 @@ async function updateCenterHint(){
  if(label)label.textContent='Destination au centre de la carte';
 }
 async function confirmDestination(){
+ if(!map){alert('La carte n’est pas encore prête. Réessayez dans quelques secondes.');return;}
  const point=map.getCenter();
- if(!point)return;
+ if(!point){alert('Impossible de lire le point sélectionné.');return;}
  if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
   alert('Cette destination est en dehors de la zone de livraison de Kénitra. Déplacez la carte vers une zone couverte.');return;
  }
  destination={lat:point.lat(),lng:point.lng()};
  if(destMarker)destMarker.setMap(null);
  destMarker=new google.maps.Marker({position:point,map,title:'Destination',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
- document.getElementById('destLabel').textContent='Recherche de l’adresse…';
- destinationText=await reverseGeocode(point)||destination.lat.toFixed(5)+', '+destination.lng().toFixed(5);
- document.getElementById('destLabel').textContent=destinationText;
+ destinationText=destination.lat.toFixed(5)+', '+destination.lng.toFixed(5);
+ document.getElementById('destLabel').textContent='Destination sélectionnée';
+ document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
+ sheet.classList.add('open');
+ reverseGeocode(point).then(address=>{
+  if(address){
+   destinationText=address;
+   document.getElementById('destLabel').textContent=address;
+   document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+address;
+  }
+ }).catch(()=>{});
  if(pickup){
   directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
    if(status==='OK')directionsRenderer.setDirections(response);
    else directionsRenderer.set('directions',null);
   });
  }
- document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
- sheet.classList.add('open');
 }
 document.getElementById('startBtn').onclick=showMap;
 document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};

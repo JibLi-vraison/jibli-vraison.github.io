@@ -820,8 +820,18 @@ function useCurrentLocation(isDep) {
                 return;
             }
 
-            geocoder.geocode({ location: pos }, (results, status) => {
-                const address = (status === "OK" && results && results.length) ? (getBestAreaName(results) || results[0].formatted_address) : "";
+            geocoder.geocode({
+                location: new google.maps.LatLng(pos.lat, pos.lng),
+                language: "fr",
+                region: "ma"
+            }, (results, status) => {
+                const address = (status === "OK" && results && results.length)
+                    ? (getBestAreaName(results) || results[0].formatted_address || "")
+                    : "";
+                if (!address) {
+                    document.getElementById("status").innerText =
+                        "Nom du lieu indisponible (Google Geocoding : " + status + "). Les coordonnées GPS sont conservées.";
+                }
                 if (isDep) {
                     depCoord = pos;
                     depName = address || `GPS (${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)})`;

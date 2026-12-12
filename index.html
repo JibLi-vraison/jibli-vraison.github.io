@@ -268,6 +268,19 @@ a[aria-disabled="true"]{cursor:not-allowed}
   .cards,.steps,.why{grid-template-columns:1fr}.hours-row{font-size:11px}
 }
 
+
+/* Two-step delivery request */
+.wizard-step-label{font-size:11px;font-weight:850;letter-spacing:1.4px;color:var(--gold);margin:4px 0 17px}
+.service-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.service-type-card{min-height:112px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:16px;border:1px solid #343a44;background:linear-gradient(145deg,#171b21,#101318);color:#fff;cursor:pointer;transition:border-color .2s,transform .2s,background .2s}
+.service-type-card:hover{border-color:var(--gold);transform:translateY(-2px);background:#1d2026}
+.service-type-card span{font-size:27px}.service-type-card strong{font-size:14px}
+.wizard-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.wizard-back{border:1px solid #454b55;background:#171b21;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+.selected-type-label{color:var(--gold);font-weight:800;font-size:13px}
+#order-route-step[hidden],#order-type-step[hidden]{display:none!important}
+@media(max-width:370px){.service-type-grid{grid-template-columns:1fr}.service-type-card{min-height:82px;flex-direction:row}}
+
 </style>
 </head>
 <body>
@@ -348,7 +361,23 @@ a[aria-disabled="true"]{cursor:not-allowed}
 <div class="step"><div class="num">4</div><h3 data-key="step-4-t">Recevez</h3><p data-key="step-4-d">Votre coursier livre votre commande rapidement.</p></div>
 </div></div></section>
 
-<section id="tarifs"><div class="c"><h2 class="title" data-key="tarif-title">Commander ma livraison</h2><p class="sub" data-key="tarif-sub">Choisissez vos adresses sur la carte ou recherchez par nom.</p><div class="tarif">
+<section id="tarifs"><div class="c"><h2 class="title" data-key="tarif-title">Commander ma livraison</h2><p class="sub" data-key="tarif-sub">Choisissez d’abord le type de service, puis indiquez le trajet.</p><div class="tarif">
+<div id="order-type-step" class="wizard-step">
+  <p class="wizard-step-label" data-key="wizard-step-type">ÉTAPE 1 · TYPE DE LIVRAISON</p>
+  <div class="service-type-grid">
+    <button type="button" class="service-type-card" onclick="chooseDeliveryType('E-commerce')"><span>🛒</span><strong data-key="type-ecommerce">E-commerce</strong></button>
+    <button type="button" class="service-type-card" onclick="chooseDeliveryType('Pharmacie')"><span>💊</span><strong data-key="type-pharmacy">Pharmacie</strong></button>
+    <button type="button" class="service-type-card" onclick="chooseDeliveryType('Courses diverses')"><span>🛍️</span><strong data-key="type-shopping">Courses diverses</strong></button>
+    <button type="button" class="service-type-card" onclick="chooseDeliveryType('Petits colis')"><span>📦</span><strong data-key="type-parcel">Petits colis</strong></button>
+    <button type="button" class="service-type-card" onclick="chooseDeliveryType('Autre service')"><span>➕</span><strong data-key="type-other">Autre service</strong></button>
+  </div>
+</div>
+<div id="order-route-step" class="wizard-step" hidden>
+  <div class="wizard-topline">
+    <button type="button" class="wizard-back" onclick="backToDeliveryType()" data-key="wizard-back">← Retour</button>
+    <span id="selected-type-label" class="selected-type-label"></span>
+  </div>
+  <p class="wizard-step-label" data-key="wizard-step-route">ÉTAPE 2 · TRAJET DE LIVRAISON</p>
 
 <!-- MODE AUTOMATIQUE & CARTE -->
 <div id="section-auto">
@@ -448,6 +477,7 @@ a[aria-disabled="true"]{cursor:not-allowed}
   </table>
 </div>
 
+</div>
 </div></div></section>
 
 <section id="pourquoi"><div class="c"><h2 class="title" data-key="why-title">Pourquoi choisir JibLi-vraison ?</h2><p class="sub" data-key="why-sub">Un service pensé pour vous faciliter la vie.</p><div class="why">
@@ -479,6 +509,8 @@ let currentLang = 'fr';
 let isSettingDepNext = true;
 let kenitraPolygon = null;
 let isInsideZone = true;
+let selectedDeliveryType = '';
+let mapInitialized = false;
 
 const kenitraCoords = [
     {lat: 34.3500, lng: -6.6500},
@@ -494,14 +526,15 @@ const translations = {
 fr: {
 "placeholder-depart":"Ex. : Gare de Kénitra, Marjane ou lien Google Maps...","placeholder-dest":"Ex. : Café, résidence ou lien Google Maps...",
 "nav-services":"Services","nav-tarifs":"Tarifs","nav-comment":"Comment ça marche","nav-pourquoi":"Pourquoi nous","nav-faq":"FAQ",
-"hero-eyebrow":"SERVICE DE LIVRAISON À KÉNITRA","hero-title":"Vos livraisons, <em>en toute simplicité.</em>","hero-lead":"Colis, achats, repas et courses du quotidien : votre coursier à moto vous accompagne à Kénitra.","hero-promise":"Quand les autres s’arrêtent, JibLi-vraison continue.","btn-hero-cmd":"Commander ma livraison","hero-proof-1":"Prix estimé avant commande","hero-proof-2":"Commande via WhatsApp","hero-visual-label":"VOTRE COURSIER À KÉNITRA","hero-hours-overline":"DISPONIBILITÉ","svg-disp-title":"Nos horaires","hero-wa-label":"Messages WhatsApp","hero-confirm-label":"Confirmation des commandes","hero-delivery-label":"HORAIRES DE LIVRAISON","hero-weekdays":"Lundi – Vendredi","hero-saturday":"Samedi","hero-sunday":"Dimanche",
+"hero-eyebrow":"SERVICE DE LIVRAISON À KÉNITRA","hero-title":"Vos livraisons, <em>en toute simplicité.</em>","hero-lead":"Colis, achats et courses du quotidien : votre coursier à moto vous accompagne à Kénitra.","hero-promise":"Quand les autres s’arrêtent, JibLi-vraison continue.","btn-hero-cmd":"Commander ma livraison","hero-proof-1":"Prix estimé avant commande","hero-proof-2":"Commande via WhatsApp","hero-visual-label":"VOTRE COURSIER À KÉNITRA","hero-hours-overline":"DISPONIBILITÉ","svg-disp-title":"Nos horaires","hero-wa-label":"Messages WhatsApp","hero-confirm-label":"Confirmation des commandes","hero-delivery-label":"HORAIRES DE LIVRAISON","hero-weekdays":"Lundi – Vendredi","hero-saturday":"Samedi","hero-sunday":"Dimanche",
 "srv-title":"Tous vos besoins, une seule livraison","srv-sub":"Un service local pensé pour Kénitra.","srv-1-t":"E-commerce","srv-1-d":"Livraison de vos commandes en ligne.","srv-2-t":"Restaurants","srv-2-d":"Vos repas livrés rapidement.","srv-3-t":"Pharmacie","srv-3-d":"Produits de pharmacie selon les conditions applicables.","srv-4-t":"Courses diverses","srv-4-d":"Petits achats et besoins du quotidien.","srv-5-t":"Petits colis","srv-5-d":"Un service de proximité pour vos petits envois.","srv-6-t":"Service nocturne","srv-6-d":"Disponible en soirée et nuit.",
 "how-title":"Comment ça marche ?","how-sub":"Commander en 4 étapes simples.","step-1-t":"Choisissez","step-1-d":"Sélectionnez votre départ et votre destination.","step-2-t":"Calculez","step-2-d":"Le tarif s'affiche automatiquement.","step-3-t":"Envoyez","step-3-d":"Validez votre demande directement sur WhatsApp.","step-4-t":"Recevez","step-4-d":"Votre coursier livre votre commande rapidement.",
 "tarif-title":"Commander ma livraison","tarif-sub":"Choisissez vos adresses sur la carte ou recherchez par nom.","lbl-dep":"🚦🟢 Départ","lbl-dest":"🚦🔴 Destination","map-moving":"Déplacez la carte...","map-use":"Utiliser ce point ›","status-default":"Sélectionnez les lieux pour afficher le tarif.","btn-wa":"Commander sur WhatsApp","acc-btn":"📊 Afficher le détail des tarifs","th-dist":"Distance","th-eve":"Tarif normal","th-night":"Nuit (21h - 00h)","tbl-na":"Service non disponible",
 "why-title":"Pourquoi choisir JibLi-vraison ?","why-sub":"Un service pensé pour vous faciliter la vie.","why-1-t":"Rapidité","why-1-d":"Livraison directe à moto dans Kénitra.","why-2-t":"Transparence","why-2-d":"Calcul clair du tarif avant commande.","why-3-t":"Simplicité","why-3-d":"Tout se fait en quelques clics via WhatsApp.","why-4-t":"Disponibilité","why-4-d":"Commandes : tous les jours de 08h00 à 23h00. Livraisons : Lun-Ven 16h-00h, Sam 12h-00h, Dim 10h-00h.",
 "cta-t":"Besoin d'une livraison à Kénitra ?","cta-d":"Écrivez-nous sur WhatsApp à tout moment. Les demandes sont confirmées de 08h00 à 23h00.","cta-b":"Commander maintenant",
 "faq-1-q":"Comment commander ?","faq-1-a":"Choisissez le lieu de départ et la destination (ou entrez les adresses), puis cliquez sur le bouton WhatsApp.","faq-2-q":"Où faites-vous les livraisons ?","faq-2-a":"Le service est destiné aux livraisons dans la zone de couverture jusqu'à 13 km.","faq-3-q":"Comment connaître le prix ?","faq-3-a":"Le prix est calculé automatiquement en fonction du kilométrage exact et de l'heure.","faq-4-q":"Quels sont vos horaires ?","faq-4-a":"Réception des messages WhatsApp : 24h/24.<br>Confirmation des commandes : tous les jours de 08h00 à 23h00.<br>Livraisons : lundi au vendredi de 16h00 à 00h00, samedi de 12h00 à 00h00 et dimanche de 10h00 à 00h00.",
-"footer-text":"Service de coursier à moto à Kénitra.",
+"wizard-step-type":"ÉTAPE 1 · TYPE DE LIVRAISON","wizard-step-route":"ÉTAPE 2 · TRAJET DE LIVRAISON","wizard-back":"← Retour","type-ecommerce":"E-commerce","type-pharmacy":"Pharmacie","type-shopping":"Courses diverses","type-parcel":"Petits colis","type-other":"Autre service",
+ "footer-text":"Service de coursier à moto à Kénitra.",
 "gps":"🎯 GPS","mode-now":"Livraison sur place","mode-later":"Livraison à l’avance","date-label":"Date souhaitée","time-label":"Heure souhaitée","schedule-hint":"Choisissez la date et l’heure de votre livraison. Le tarif sera calculé selon le créneau choisi.","view-hours":"Voir les horaires ↑","email":"Email","header-whatsapp":"WhatsApp","phone-label":"Appeler"
 },
 ar: {
@@ -514,7 +547,9 @@ ar: {
 "why-title":"لماذا تختار JibLi-vraison؟","why-sub":"خدمة مصممة لتسهيل حياتك اليومية.","why-1-t":"السرعة","why-1-d":"توصيل مباشر بالدراجة النارية داخل القنيطرة.","why-2-t":"الشفافية","why-2-d":"حساب واضح للسعر قبل تأكيد الطلب.","why-3-t":"السهولة","why-3-d":"كل شيء يتم ببضع نقرات عبر واتساب.","why-4-t":"التوفر","why-4-d":"تأكيد الطلبات يومياً من 08:00 إلى 23:00. التوصيل: من الاثنين إلى الجمعة 16:00–00:00، السبت 12:00–00:00، والأحد 10:00–00:00.",
 "cta-t":"تحتاج إلى توصيل في القنيطرة؟","cta-d":"راسلنا عبر واتساب في أي وقت. يتم تأكيد الطلبات من 08:00 إلى 23:00.","cta-b":"اطلب الآن",
 "faq-1-q":"كيف أطلب التوصيل؟","faq-1-a":"اختر مكان الانطلاق والوجهة أو أدخل العناوين، ثم اضغط على زر واتساب.","faq-2-q":"ما هي منطقة التوصيل؟","faq-2-a":"الخدمة متاحة داخل منطقة التغطية إلى غاية 13 كيلومتراً.","faq-3-q":"كيف أعرف السعر؟","faq-3-a":"يتم حساب السعر تلقائياً حسب المسافة المحددة ووقت التوصيل.","faq-4-q":"ما هي أوقات العمل؟","faq-4-a":"استقبال رسائل واتساب: 24 ساعة على 24.<br>تأكيد الطلبات: يومياً من 08:00 إلى 23:00.<br>التوصيل: من الاثنين إلى الجمعة 16:00 إلى 00:00، السبت 12:00 إلى 00:00، والأحد 10:00 إلى 00:00.",
-"footer-text":"خدمة توصيل بالدراجة النارية في القنيطرة.",
+"wizard-step-type":"المرحلة 1 · نوع التوصيل","wizard-step-route":"المرحلة 2 · مسار التوصيل","wizard-back":"← رجوع","type-ecommerce":"التجارة الإلكترونية","type-pharmacy":"الصيدلية","type-shopping":"مشتريات متنوعة","type-parcel":"طرود صغيرة","type-other":"خدمة أخرى",
+ "wizard-step-type":"المرحلة 1 · نوع التوصيل","wizard-step-route":"المرحلة 2 · طريق التوصيل","wizard-back":"← رجوع","type-ecommerce":"الشراء من الإنترنت","type-pharmacy":"الصيدلية","type-shopping":"قضيات متنوعة","type-parcel":"طرود صغار","type-other":"خدمة أخرى",
+ "footer-text":"خدمة توصيل بالدراجة النارية في القنيطرة.",
 "gps":"🎯 تحديد موقعي","mode-now":"التوصيل الآن","mode-later":"التوصيل في موعد لاحق","date-label":"التاريخ المطلوب","time-label":"الوقت المطلوب","schedule-hint":"اختر تاريخ ووقت التوصيل. سيتم حساب السعر حسب الموعد المحدد.","view-hours":"عرض أوقات التوصيل ↑","email":"البريد الإلكتروني","header-whatsapp":"واتساب","phone-label":"اتصل بنا"
 },
 dar: {
@@ -582,10 +617,33 @@ window.onload = function() {
     resetRouteAndPrice();
     const moroccoDate = getMoroccoClock().date;
     document.getElementById("delivery-date").min = moroccoDate;
-    initGoogleMap();
     updateServiceAvailability();
     setInterval(updateServiceAvailability, 60000);
 };
+
+function chooseDeliveryType(type) {
+    selectedDeliveryType = type;
+    document.getElementById("selected-type-label").innerText = type;
+    document.getElementById("order-type-step").hidden = true;
+    document.getElementById("order-route-step").hidden = false;
+    if (!mapInitialized) {
+        initGoogleMap();
+        mapInitialized = true;
+    }
+    setTimeout(() => {
+        if (map) {
+            google.maps.event.trigger(map, "resize");
+            map.setCenter({ lat: 34.2610, lng: -6.5802 });
+        }
+    }, 120);
+    document.getElementById("order-route-step").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function backToDeliveryType() {
+    document.getElementById("order-route-step").hidden = true;
+    document.getElementById("order-type-step").hidden = false;
+    document.getElementById("order-type-step").scrollIntoView({behavior:"smooth",block:"center"});
+}
 
 function initGoogleMap() {
     const kenitraCenter = { lat: 34.2610, lng: -6.5802 };
@@ -1027,6 +1085,7 @@ function applyPricingLogic(distanceKm) {
     const messageLines = [
         "Bonjour JibLi-vraison, je souhaite commander une livraison.",
         "",
+        "📦 Service : " + (selectedDeliveryType || "Non précisé"),
         "🚚 Type : " + (slot.mode === "now" ? "Livraison sur place" : "Livraison à l’avance")
     ];
     if (slot.mode === "later") {

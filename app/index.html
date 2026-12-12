@@ -212,7 +212,7 @@ function drawRoute(){
    box.hidden=false;box.classList.add('unavailable');
    document.getElementById('priceLabel').textContent='TARIF INDISPONIBLE';
    document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Impossible de calculer cet itinéraire. Vérifiez les points A et B.';
+   document.getElementById('priceMeta').textContent='Erreur Google Maps : '+status+'. Vérifiez les adresses et l’activation de Directions API dans Google Cloud.';
   }
  });
 }
@@ -243,32 +243,65 @@ function applyAppPricing(distanceKm){
  document.getElementById('estimatedPrice').textContent=price===null?'Non disponible':price+' DH';
  document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km · Tarif appliqué selon l’heure au Maroc';
 }
+function choosePlacePrediction(which,pred){
+ const list=document.getElementById(which==='A'?'suggestA':'suggestB');
+ const input=document.getElementById(which==='A'?'searchA':'searchB');
+ list.classList.remove('show');
+ input.value=pred.description;
+ document.getElementById('priceBox').hidden=true;
+ document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : récupération de la destination…';
+ placesService.getDetails({placeId:pred.place_id},(place,detailStatus)=>{
+  if(detailStatus==='OK'&&place&&place.geometry&&place.geometry.location){
+   setPoint(which,place.geometry.location,place.formatted_address||pred.description);
+  }else{
+   document.getElementById('mapRouteSummary').innerHTML='Impossible de récupérer cette adresse. Choisissez une autre suggestion.';
+   document.getElementById('priceBox').hidden=false;
+   document.getElementById('priceBox').classList.add('unavailable');
+   document.getElementById('priceLabel').textContent='ADRESSE NON TROUVÉE';
+   document.getElementById('estimatedPrice').textContent='—';
+   document.getElementById('priceMeta').textContent='Google Maps n’a pas retourné les coordonnées de ce lieu.';
+  }
+ });
+}
 function searchPlaces(which,value){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');
  clearTimeout(searchTimers[which]);
  if(value.trim().length<2){list.classList.remove('show');list.innerHTML='';return;}
  searchTimers[which]=setTimeout(()=>{
-  autocompleteService.getPlacePredictions({input:value,componentRestrictions:{country:'ma'},location:new google.maps.LatLng(34.261,-6.5802),radius:18000},(predictions,status)=>{
+  const bounds=new google.maps.LatLngBounds(
+   new google.maps.LatLng(34.18,-6.68),
+   new google.maps.LatLng(34.35,-6.50)
+  );
+  autocompleteService.getPlacePredictions({input:value,componentRestrictions:{country:'ma'},bounds:bounds},(predictions,status)=>{
    list.innerHTML='';
-   if(status!==google.maps.places.PlacesServiceStatus.OK||!predictions){list.classList.remove('show');return;}
-   predictions.slice(0,6).forEach(pred=>{
+   if(status!==google.maps.places.PlacesServiceStatus.OK||!predictions||!predictions.length){
+    list.classList.remove('show');
+    document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Aucun résultat. Essayez un autre nom de lieu.';
+    return;
+   }
+   predictions.slice(0,8).forEach(pred=>{
     const li=document.createElement('li');li.textContent=pred.description;
-    li.onclick=()=>{
-     list.classList.remove('show');
-     placesService.getDetails({placeId:pred.place_id,fields:['name','formatted_address','geometry']},(place,detailStatus)=>{
-      if(detailStatus==='OK'&&place&&place.geometry&&place.geometry.location){
-       setPoint(which,place.geometry.location,place.formatted_address||place.name||pred.description);
-      }else alert('Impossible de récupérer ce lieu. Essayez une autre recherche.');
-     });
-    };
+    li.onclick=()=>choosePlacePrediction(which,pred);
     list.appendChild(li);
    });
    list.classList.add('show');
+   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Choisissez une suggestion pour calculer l’itinéraire et le prix.';
   });
  },250);
 }
 document.getElementById('searchA').addEventListener('input',e=>searchPlaces('A',e.target.value));
 document.getElementById('searchB').addEventListener('input',e=>searchPlaces('B',e.target.value));
+['A','B'].forEach(which=>{
+ const input=document.getElementById(which==='A'?'searchA':'searchB');
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+   e.preventDefault();
+   const first=document.querySelector('#'+(which==='A'?'suggestA':'suggestB')+' li');
+   if(first)first.click();
+   else searchPlaces(which,input.value);
+  }
+ });
+});
 document.getElementById('gpsBtn').onclick=()=>getLocation();
 document.addEventListener('click',e=>{
  if(!e.target.closest('.search-control'))document.querySelectorAll('.suggest-list').forEach(x=>x.classList.remove('show'));

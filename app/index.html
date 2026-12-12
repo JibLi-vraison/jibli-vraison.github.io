@@ -19,6 +19,20 @@ header{background:var(--navy);color:#fff;padding:18px 18px 30px;border-radius:0 
 #mapScreen{height:100dvh;background:var(--paper);position:relative}
 .maphead{position:absolute;z-index:700;top:0;left:0;right:0;padding:12px;background:linear-gradient(#f4f7f8 78%,transparent)}
 .mapbar{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto;background:white;border-radius:15px;padding:10px 13px;box-shadow:0 5px 18px #10253620}
+.search-panel{max-width:760px;margin:8px auto 0;display:grid;gap:7px}
+.search-row{display:flex;align-items:center;gap:7px;background:#fff;padding:6px;border-radius:13px;box-shadow:0 4px 14px #10253620}
+.search-tag{flex:0 0 27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#102536;color:#fff;font-size:12px;font-weight:900}
+.search-tag.btag{background:#FF795E}
+.search-control{position:relative;flex:1;min-width:0}
+.search-control input{border:0!important;box-shadow:none!important;padding:10px 7px;font-size:13px;min-width:0}
+.suggest-list{display:none;position:absolute;top:100%;left:0;right:0;z-index:1600;list-style:none;padding:0;margin:3px 0 0;background:#fff;border:1px solid #dce5e9;border-radius:11px;box-shadow:0 8px 22px #10253630;max-height:210px;overflow:auto}
+.suggest-list.show{display:block}
+.suggest-list li{padding:11px 12px;border-bottom:1px solid #edf1f3;font-size:12px;line-height:1.4;color:#152633;cursor:pointer}
+.suggest-list li:last-child{border:0}
+.suggest-list li:active{background:#eaf5f5}
+.gps-mini{border:0;border-radius:9px;background:#e6f7f4;color:#087e72;padding:9px 11px;font-size:11px;font-weight:900}
+@media(max-width:430px){.maphead{padding:8px}.mapbar{padding:8px}.search-row{gap:5px}.search-control input{font-size:12px;padding:9px 5px}}
+
 .back{border:0;background:#eaf2f4;color:var(--navy);border-radius:10px;padding:10px 12px;font-weight:900}
 .mapbrand{font-weight:900;color:var(--navy)}.gpsstate{margin-left:auto;color:#087e72;font-size:11px;font-weight:800}
 #map{position:absolute;inset:0;z-index:1}
@@ -50,7 +64,11 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="brandfoot">Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
 
 <section id="mapScreen" class="screen">
-<div id="map"></div><div class="center-picker"><div class="center-label">Placez le point ici</div><div class="center-pin">📍</div></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div></div>
+<div id="map"></div><div class="center-picker"><div class="center-label">Placez le point ici</div><div class="center-pin">📍</div></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div>
+<div class="search-panel">
+ <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Rechercher le départ (quartier, rue, lieu…)"><ul id="suggestA" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtn" type="button">GPS</button></div>
+ <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div></div>
+</div></div>
 <div class="mapbottom"><div class="mapcard"><small>VOTRE POSITION DE DÉPART</small><h2 id="pickupLabel">Détection de votre position…</h2><button class="destbtn" id="destinationBtn"><span class="pin">📍</span><span class="placeholder" id="destLabel">Déplacez la carte puis confirmez la destination</span><span style="margin-left:auto">›</span></button><p class="mapnote">Votre position est récupérée automatiquement si vous autorisez l’accès GPS. Appuyez sur la carte pour choisir le point de destination.</p></div></div>
 </section>
 
@@ -84,6 +102,7 @@ const kenitraCoords=[
  {lat:34.3000,lng:-6.6800}
 ];
 let map=null,geocoder=null,directionsService=null,directionsRenderer=null,kenitraPolygon=null;
+let autocompleteService=null,placesService=null,searchTimers={A:null,B:null};
 let pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
 let pickupMarker=null,destMarker=null;
 
@@ -96,6 +115,8 @@ function showMap(){
     streetViewControl:false,mapTypeControl:false
    });
    geocoder=new google.maps.Geocoder();
+   autocompleteService=new google.maps.places.AutocompleteService();
+   placesService=new google.maps.places.PlacesService(map);
    directionsService=new google.maps.DirectionsService();
    directionsRenderer=new google.maps.DirectionsRenderer({map,suppressMarkers:true,polylineOptions:{strokeColor:'#16B8A6',strokeWeight:6,strokeOpacity:.9}});
    kenitraPolygon=new google.maps.Polygon({paths:kenitraCoords,strokeColor:'#16B8A6',strokeOpacity:.85,strokeWeight:2,fillColor:'#16B8A6',fillOpacity:.06,clickable:false});
@@ -131,7 +152,7 @@ async function getLocation(){
   pickup={lat:p.coords.latitude,lng:p.coords.longitude};
   const point=new google.maps.LatLng(pickup.lat,pickup.lng);
   pickupText=await reverseGeocode(point)||pickup.lat.toFixed(5)+', '+pickup.lng.toFixed(5);
-  label.textContent=pickupText;state.textContent='Position détectée ✓';
+  label.textContent=pickupText;document.getElementById('searchA').value=pickupText;state.textContent='Position détectée ✓';
   map.setCenter(point);map.setZoom(16);
   if(pickupMarker)pickupMarker.setMap(null);
   pickupMarker=new google.maps.Marker({position:point,map,title:'Votre position de départ',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
@@ -139,6 +160,64 @@ async function getLocation(){
   state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
+function setPoint(which,location,name){
+ const pos={lat:location.lat(),lng:location.lng()};
+ if(!google.maps.geometry.poly.containsLocation(location,kenitraPolygon)){
+  alert('Ce lieu est en dehors de la zone de livraison de Kénitra.');return;
+ }
+ if(which==='A'){
+  pickup=pos;pickupText=name;
+  document.getElementById('pickupLabel').textContent=name;
+  document.getElementById('searchA').value=name;
+  if(pickupMarker)pickupMarker.setMap(null);
+  pickupMarker=new google.maps.Marker({position:location,map,title:'Départ A',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+ }else{
+  destination=pos;destinationText=name;
+  document.getElementById('searchB').value=name;
+  document.getElementById('destLabel').textContent=name;
+  if(destMarker)destMarker.setMap(null);
+  destMarker=new google.maps.Marker({position:location,map,title:'Destination B',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+ }
+ map.panTo(location);map.setZoom(16);
+ if(pickup&&destination)drawRoute();
+}
+function drawRoute(){
+ if(!pickup||!destination)return;
+ directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
+  if(status==='OK')directionsRenderer.setDirections(response);
+  else directionsRenderer.set('directions',null);
+ });
+}
+function searchPlaces(which,value){
+ const list=document.getElementById(which==='A'?'suggestA':'suggestB');
+ clearTimeout(searchTimers[which]);
+ if(value.trim().length<2){list.classList.remove('show');list.innerHTML='';return;}
+ searchTimers[which]=setTimeout(()=>{
+  autocompleteService.getPlacePredictions({input:value,componentRestrictions:{country:'ma'},location:new google.maps.LatLng(34.261,-6.5802),radius:18000},(predictions,status)=>{
+   list.innerHTML='';
+   if(status!==google.maps.places.PlacesServiceStatus.OK||!predictions){list.classList.remove('show');return;}
+   predictions.slice(0,6).forEach(pred=>{
+    const li=document.createElement('li');li.textContent=pred.description;
+    li.onclick=()=>{
+     list.classList.remove('show');
+     placesService.getDetails({placeId:pred.place_id,fields:['name','formatted_address','geometry']},(place,detailStatus)=>{
+      if(detailStatus==='OK'&&place&&place.geometry&&place.geometry.location){
+       setPoint(which,place.geometry.location,place.formatted_address||place.name||pred.description);
+      }else alert('Impossible de récupérer ce lieu. Essayez une autre recherche.');
+     });
+    };
+    list.appendChild(li);
+   });
+   list.classList.add('show');
+  });
+ },250);
+}
+document.getElementById('searchA').addEventListener('input',e=>searchPlaces('A',e.target.value));
+document.getElementById('searchB').addEventListener('input',e=>searchPlaces('B',e.target.value));
+document.getElementById('gpsBtn').onclick=()=>getLocation();
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.search-control'))document.querySelectorAll('.suggest-list').forEach(x=>x.classList.remove('show'));
+});
 async function updateCenterHint(){
  if(!map||!geocoder)return;
  const center=map.getCenter();
@@ -147,32 +226,18 @@ async function updateCenterHint(){
  if(label)label.textContent='Destination au centre de la carte';
 }
 async function confirmDestination(){
- if(!map){alert('La carte n’est pas encore prête. Réessayez dans quelques secondes.');return;}
- const point=map.getCenter();
- if(!point){alert('Impossible de lire le point sélectionné.');return;}
- if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
-  alert('Cette destination est en dehors de la zone de livraison de Kénitra. Déplacez la carte vers une zone couverte.');return;
+ if(!map){alert('La carte n’est pas encore prête. Réessayez.');return;}
+ if(!destination){
+  const point=map.getCenter();
+  if(!point){alert('Impossible de lire le point sélectionné.');return;}
+  if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
+   alert('Cette destination est en dehors de la zone de livraison de Kénitra.');return;
+  }
+  setPoint('B',point,'Destination sur la carte');
  }
- destination={lat:point.lat(),lng:point.lng()};
- if(destMarker)destMarker.setMap(null);
- destMarker=new google.maps.Marker({position:point,map,title:'Destination',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
- destinationText=destination.lat.toFixed(5)+', '+destination.lng.toFixed(5);
- document.getElementById('destLabel').textContent='Destination sélectionnée';
  document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+destinationText;
  sheet.classList.add('open');
- reverseGeocode(point).then(address=>{
-  if(address){
-   destinationText=address;
-   document.getElementById('destLabel').textContent=address;
-   document.getElementById('routeSummary').innerHTML='Départ : '+pickupText+'<br>Destination : '+address;
-  }
- }).catch(()=>{});
- if(pickup){
-  directionsService.route({origin:pickup,destination:destination,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
-   if(status==='OK')directionsRenderer.setDirections(response);
-   else directionsRenderer.set('directions',null);
-  });
- }
+ if(pickup&&destination)drawRoute();
 }
 document.getElementById('startBtn').onclick=showMap;
 document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};

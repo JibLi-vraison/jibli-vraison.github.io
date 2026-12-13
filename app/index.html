@@ -52,6 +52,15 @@ header{background:var(--navy);color:#fff;padding:18px 18px 30px;border-radius:0 
 .destbtn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#f7fafb;border:1px solid var(--line);border-radius:13px;padding:15px;color:var(--ink);font-weight:750}
 .destbtn .pin{font-size:20px}.destbtn .placeholder{color:#81929b;font-weight:600}
 .mapnote{font-size:11px;color:var(--muted);margin:10px 2px 0}
+.tariffs-trigger{width:100%;margin-top:9px;border:1px solid var(--teal);border-radius:12px;background:#fff;color:#087e72;padding:12px;font-weight:850}
+.tariff-sheet{position:fixed;z-index:1300;inset:0;background:#10253680;display:none;align-items:flex-end}
+.tariff-sheet.open{display:flex}
+.tariff-body{width:100%;max-height:85dvh;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:19px 16px max(22px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #10253630}
+.tariff-table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:13px}
+.tariff-table th,.tariff-table td{padding:12px 9px;text-align:center;border-bottom:1px solid #e5ecef}
+.tariff-table th{background:#eaf5f5;color:#102536;font-weight:900}
+.tariff-table tr:last-child td{border-bottom:0}
+.tariff-note{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 2px 0}
 .sheet{position:fixed;z-index:1200;inset:0;background:#10253680;display:none;align-items:flex-end}.sheet.open{display:flex}
 .sheetbody{width:100%;max-height:92dvh;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:19px 16px max(22px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #10253630}
 .sheettop{display:flex;align-items:center;justify-content:space-between;max-width:680px;margin:0 auto 12px}.sheettop h2{margin:0;font-size:19px}.close{border:0;background:#e5eef1;border-radius:10px;padding:9px 12px;font-weight:900}
@@ -76,9 +85,10 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
  <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Départ : position GPS automatique"><ul id="suggestA" class="suggest-list"></ul></div></div>
  <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtnB" type="button">GPS</button></div>
 </div></div>
-<div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
+<div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="tariffs-trigger" id="showTariffsBtn" type="button">Consulter les tarifs</button><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
 
+<div class="tariff-sheet" id="tariffSheet"><div class="tariff-body"><div class="sheettop"><h2>Nos tarifs de livraison</h2><button class="close" id="closeTariffs">✕</button></div><div class="sheetinner"><table class="tariff-table"><thead><tr><th>Distance</th><th>Tarif normal</th><th>Tarif soirée</th></tr></thead><tbody><tr><td>Jusqu’à 3 km</td><td>15 DH</td><td>20 DH</td></tr><tr><td>3 à 4 km</td><td>18 DH</td><td>23 DH</td></tr><tr><td>4 à 5 km</td><td>20 DH</td><td>25 DH</td></tr><tr><td>5 à 6 km</td><td>22 DH</td><td>27 DH</td></tr><tr><td>6 à 7 km</td><td>25 DH</td><td>30 DH</td></tr><tr><td>7 à 8 km</td><td>27 DH</td><td>32 DH</td></tr><tr><td>8 à 9 km</td><td>30 DH</td><td>35 DH</td></tr><tr><td>9 à 10 km</td><td>32 DH</td><td>37 DH</td></tr><tr><td>10 à 13 km</td><td>35 DH</td><td>40 DH</td></tr></tbody></table><p class="tariff-note">Le tarif appliqué est déterminé automatiquement selon la période de livraison. Au-delà de 13 km, le service n’est pas disponible.</p></div></div></div>
 <div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Détails de la commande</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
 <div class="summary" id="routeSummary">Départ : localisation en cours<br>Destination : non sélectionnée</div>
 <div class="field"><label>MODE DE REMISE</label><div class="grid"><label class="choice"><input type="radio" name="handover" value="Devant le bâtiment" checked>Devant le bâtiment</label><label class="choice"><input type="radio" name="handover" value="À votre porte">À votre porte</label></div></div>
@@ -281,7 +291,7 @@ function applyAppPricing(distanceKm){
  const box=document.getElementById('priceBox');
  const {hour}=getMoroccoHour();
  const isNight=hour>=21&&hour<24;
- currentTariff=isNight?'Tarif nuit':'Tarif normal';
+ currentTariff=isNight?'Tarif soirée':'Tarif normal';
  let price=null;
  if(distanceKm<=3)price=isNight?20:15;
  else if(distanceKm<=4)price=isNight?23:18;
@@ -297,7 +307,7 @@ function applyAppPricing(distanceKm){
  box.classList.toggle('unavailable',price===null);
  document.getElementById('priceLabel').textContent=price===null?'SERVICE NON DISPONIBLE':currentTariff.toUpperCase();
  document.getElementById('estimatedPrice').textContent=price===null?'Non disponible':price+' DH';
- document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km · Tarif appliqué selon l’heure au Maroc';
+ document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km';
 }
 function choosePlacePrediction(which,pred){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');
@@ -415,6 +425,10 @@ async function confirmDestination(){
  sheet.classList.add('open');
  if(pickup&&destination)drawRoute();
 }
+const tariffSheet=document.getElementById('tariffSheet');
+document.getElementById('showTariffsBtn').onclick=()=>tariffSheet.classList.add('open');
+document.getElementById('closeTariffs').onclick=()=>tariffSheet.classList.remove('open');
+tariffSheet.addEventListener('click',e=>{if(e.target===tariffSheet)tariffSheet.classList.remove('open');});
 document.getElementById('startBtn').onclick=showMap;
 document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
 document.getElementById('destinationBtn').onclick=confirmDestination;

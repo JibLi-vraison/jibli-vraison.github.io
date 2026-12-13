@@ -258,62 +258,29 @@ function choosePlacePrediction(which,pred){
  box.hidden=false;box.classList.remove('unavailable');
  document.getElementById('priceLabel').textContent='RÉCUPÉRATION DE LA DESTINATION…';
  document.getElementById('estimatedPrice').textContent='…';
- document.getElementById('priceMeta').textContent='Connexion à Google Maps…';
+ document.getElementById('priceMeta').textContent='Chargement des coordonnées Google Maps…';
  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : récupération de la destination…';
- let finished=false;
- const accept=(location,address)=>{
-  if(finished)return;finished=true;
-  if(location){
-   setPoint(which,location,address||pred.description);
-   return;
-  }
-  box.hidden=false;box.classList.add('unavailable');
-  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Google Maps n’a pas pu localiser cette adresse.';
-  document.getElementById('priceLabel').textContent='ADRESSE NON LOCALISÉE';
-  document.getElementById('estimatedPrice').textContent='—';
-  document.getElementById('priceMeta').textContent='Essayez une autre suggestion ou choisissez le point B directement sur la carte.';
- };
- const tryGeocoder=()=>{
-  geocoder.geocode({address:pred.description,componentRestrictions:{country:'MA'},region:'ma'},(results,status)=>{
-   if(status==='OK'&&results&&results[0]&&results[0].geometry&&results[0].geometry.location){
-    accept(results[0].geometry.location,results[0].formatted_address||pred.description);
-   }else{
-    box.classList.add('unavailable');
-    document.getElementById('priceLabel').textContent='ERREUR GOOGLE MAPS';
-    document.getElementById('estimatedPrice').textContent=status||'Échec';
-    document.getElementById('priceMeta').textContent='Geocoding : '+status+'. Vérifiez l’API Geocoding dans Google Cloud Console.';
-    document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Adresse non reconnue par Google Maps.';
-    finished=true;
-   }
-  });
- };
- let fallbackTimer=setTimeout(()=>{
-  if(!finished){
-   document.getElementById('priceMeta').textContent='Google Places ne répond pas. Essai avec Geocoding…';
-   tryGeocoder();
-  }
- },3500);
  const service=new google.maps.places.PlacesService(map);
+ let settled=false;
+ const showFailure=status=>{
+  if(settled)return;settled=true;
+  box.hidden=false;box.classList.add('unavailable');
+  document.getElementById('priceLabel').textContent='GOOGLE PLACES : '+status;
+  document.getElementById('estimatedPrice').textContent='—';
+  document.getElementById('priceMeta').textContent='Google Places Details n’a pas retourné les coordonnées. Code : '+status+'. Vous pouvez choisir B directement sur la carte.';
+  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Échec de récupération de B ('+status+').';
+ };
+ const timeout=setTimeout(()=>showFailure('TIMEOUT'),8000);
  service.getDetails({placeId:pred.place_id},(place,status)=>{
-  clearTimeout(fallbackTimer);
-  if(finished)return;
-  if(status==='OK'&&place&&place.geometry&&place.geometry.location){
-   accept(place.geometry.location,place.formatted_address||place.name||pred.description);
+  if(settled)return;
+  clearTimeout(timeout);
+  if(status===google.maps.places.PlacesServiceStatus.OK&&place&&place.geometry&&place.geometry.location){
+   settled=true;
+   setPoint(which,place.geometry.location,place.formatted_address||place.name||pred.description);
   }else{
-   document.getElementById('priceMeta').textContent='Places Details : '+status+'. Essai avec Geocoding…';
-   tryGeocoder();
+   showFailure(status||'NO_STATUS');
   }
  });
- setTimeout(()=>{
-  if(!finished){
-   finished=true;
-   box.classList.add('unavailable');
-   document.getElementById('priceLabel').textContent='GOOGLE MAPS NE RÉPOND PAS';
-   document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Aucune réponse de Places/Geocoding. Il faut vérifier les API activées et la facturation du projet Google Cloud.';
-   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Impossible de localiser B pour le moment.';
-  }
- },12000);
 }
 function searchPlaces(which,value){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');

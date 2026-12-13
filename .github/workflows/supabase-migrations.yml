@@ -1,6 +1,9 @@
 name: Supabase database migrations
 
 on:
+  push:
+    branches:
+      - backend-foundation
   workflow_dispatch:
     inputs:
       apply:

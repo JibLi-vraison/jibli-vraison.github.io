@@ -107,7 +107,7 @@ const kenitraCoords=[
 let map=null,geocoder=null,directionsService=null,directionsRenderer=null,kenitraPolygon=null;
 let autocompleteService=null,placesService=null,searchTimers={A:null,B:null};
 let pickup=null,destination=null,pickupText='Position GPS du client',destinationText='';
-let pickupMarker=null,destMarker=null;
+let pickupMarker=null,destMarker=null,routePolyline=null;
 let currentPrice=null,currentDistance=null,currentTariff='',routeRequestId=0;
 
 function showMap(){
@@ -226,12 +226,17 @@ function drawRoute(){
   if(requestId!==routeRequestId)return;
   if(status==='OK'&&response.routes&&response.routes[0]){
    directionsRenderer.setDirections(response);
-   const legs=response.routes[0].legs||[];
+   const route=response.routes[0];
+   if(routePolyline)routePolyline.setMap(null);
+   routePolyline=new google.maps.Polyline({path:route.overview_path||[],geodesic:true,strokeColor:'#087F73',strokeOpacity:1,strokeWeight:7,zIndex:1000,map:map});
+   if(route.bounds)map.fitBounds(route.bounds,{top:125,right:28,bottom:320,left:28});
+   const legs=route.legs||[];
    const meters=legs.reduce((sum,leg)=>sum+(leg.distance?.value||0),0);
    currentDistance=meters/1000;
    applyAppPricing(currentDistance);
   }else{
    directionsRenderer.set('directions',null);
+   if(routePolyline){routePolyline.setMap(null);routePolyline=null;}
    currentPrice=null;currentDistance=null;currentTariff='';
    box.hidden=false;box.classList.add('unavailable');
    document.getElementById('priceLabel').textContent='TARIF INDISPONIBLE';

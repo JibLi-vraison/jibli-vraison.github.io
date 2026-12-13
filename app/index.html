@@ -73,8 +73,8 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <section id="mapScreen" class="screen">
 <div id="map"></div><div class="center-picker"><div class="center-label">Placez le point ici</div><div class="center-pin">📍</div></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div>
 <div class="search-panel">
- <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Rechercher le départ (quartier, rue, lieu…)"><ul id="suggestA" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtn" type="button">GPS</button></div>
- <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div></div>
+ <div class="search-row"><span class="search-tag">A</span><div class="search-control"><input id="searchA" autocomplete="off" placeholder="Départ : position GPS automatique"><ul id="suggestA" class="suggest-list"></ul></div></div>
+ <div class="search-row"><span class="search-tag btag">B</span><div class="search-control"><input id="searchB" autocomplete="off" placeholder="Rechercher la destination…"><ul id="suggestB" class="suggest-list"></ul></div><button class="gps-mini" id="gpsBtnB" type="button">GPS</button></div>
 </div></div>
 <div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
@@ -184,6 +184,33 @@ function getLocation(){
   state.textContent='Autorisation GPS requise';
   label.textContent='Autorisez la localisation pour détecter le départ';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+function getDestinationLocation(){
+ const btn=document.getElementById('gpsBtnB');
+ const summary=document.getElementById('mapRouteSummary');
+ if(!navigator.geolocation){alert('La géolocalisation n’est pas disponible sur cet appareil.');return;}
+ btn.disabled=true;btn.textContent='…';
+ summary.innerHTML='A : '+pickupText+'<br>B : recherche de votre position GPS…';
+ navigator.geolocation.getCurrentPosition(async p=>{
+  const point=new google.maps.LatLng(p.coords.latitude,p.coords.longitude);
+  if(!google.maps.geometry.poly.containsLocation(point,kenitraPolygon)){
+   btn.disabled=false;btn.textContent='GPS';
+   summary.innerHTML='A : '+pickupText+'<br>B : votre position est hors zone de livraison de Kénitra.';
+   alert('Votre position actuelle est en dehors de la zone de livraison de Kénitra.');
+   return;
+  }
+  let address=await reverseGeocode(point);
+  if(!address)address=point.lat().toFixed(5)+', '+point.lng().toFixed(5);
+  setPoint('B',point,address);
+  document.getElementById('searchB').value=address;
+  map.setCenter(point);map.setZoom(16);
+  if(pickup&&destination)drawRoute();
+  btn.disabled=false;btn.textContent='GPS';
+ },()=>{
+  btn.disabled=false;btn.textContent='GPS';
+  summary.innerHTML='A : '+pickupText+'<br>Impossible de détecter votre position. Autorisez l’accès GPS puis réessayez.';
+  alert('Impossible de détecter votre position. Vérifiez l’autorisation GPS du navigateur.');
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 }
 function setPoint(which,location,name){
  const pos={lat:location.lat(),lng:location.lng()};
@@ -360,7 +387,7 @@ document.getElementById('searchB').addEventListener('input',e=>searchPlaces('B',
   }
  });
 });
-document.getElementById('gpsBtn').onclick=()=>getLocation();
+document.getElementById('gpsBtnB').onclick=()=>getDestinationLocation();
 document.addEventListener('click',e=>{
  if(!e.target.closest('.search-control'))document.querySelectorAll('.suggest-list').forEach(x=>x.classList.remove('show'));
 });

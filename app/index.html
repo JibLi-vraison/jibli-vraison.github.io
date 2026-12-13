@@ -277,14 +277,27 @@ function choosePlacePrediction(which,pred){
  const input=document.getElementById(which==='A'?'searchA':'searchB');
  list.classList.remove('show');
  input.value=pred.description;
+ document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Destination sélectionnée : localisation en cours…';
  const service=new google.maps.places.PlacesService(map);
  service.getDetails({placeId:pred.place_id},(place,status)=>{
   if(status!==google.maps.places.PlacesServiceStatus.OK||!place||!place.geometry||!place.geometry.location){
-   const box=document.getElementById('priceBox');
-   box.hidden=false;box.classList.add('unavailable');
-   document.getElementById('priceLabel').textContent='LIEU NON DISPONIBLE';
-   document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Google Places : '+status+'. Réessayez ou choisissez le point sur la carte.';
+   geocoder.geocode({placeId:pred.place_id},(results,geoStatus)=>{
+    if(geoStatus==='OK'&&results&&results[0]&&results[0].geometry&&results[0].geometry.location){
+     const fallbackLocation=results[0].geometry.location;
+     if(!google.maps.geometry.poly.containsLocation(fallbackLocation,kenitraPolygon)){
+      alert('Ce lieu est hors de la zone de livraison de Kénitra.');return;
+     }
+     setPoint(which,fallbackLocation,pred.description);
+     map.setCenter(fallbackLocation);map.setZoom(15);
+     if(which==='B'&&pickup&&destination)drawRoute();
+    }else{
+     const box=document.getElementById('priceBox');
+     box.hidden=false;box.classList.add('unavailable');
+     document.getElementById('priceLabel').textContent='LIEU NON DISPONIBLE';
+     document.getElementById('estimatedPrice').textContent='—';
+     document.getElementById('priceMeta').textContent='Google Maps : '+status+' / '+geoStatus+'. Réessayez ou choisissez le point sur la carte.';
+    }
+   });
    return;
   }
   const location=place.geometry.location;
@@ -316,7 +329,17 @@ function searchPlaces(which,value){
    }
    predictions.slice(0,8).forEach(pred=>{
     const li=document.createElement('li');li.textContent=pred.description;
-    li.onclick=()=>choosePlacePrediction(which,pred);
+    li.setAttribute('role','button');li.setAttribute('tabindex','0');
+    let selected=false;
+    const selectPrediction=e=>{
+     if(selected)return;
+     selected=true;
+     if(e){e.preventDefault();e.stopPropagation();}
+     choosePlacePrediction(which,pred);
+    };
+    li.addEventListener('pointerdown',selectPrediction);
+    li.addEventListener('click',selectPrediction);
+    li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){selectPrediction(e);}});
     list.appendChild(li);
    });
    list.classList.add('show');

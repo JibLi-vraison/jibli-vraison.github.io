@@ -149,21 +149,40 @@ function reverseGeocode(point){
   });
  });
 }
-async function getLocation(){
+function getLocation(){
  const state=document.getElementById('gpsState'),label=document.getElementById('pickupLabel');
  if(!navigator.geolocation){state.textContent='GPS indisponible';label.textContent='Position non disponible';return;}
  state.textContent='Recherche GPS…';
- navigator.geolocation.getCurrentPosition(async p=>{
-  pickup={lat:p.coords.latitude,lng:p.coords.longitude};
-  const point=new google.maps.LatLng(pickup.lat,pickup.lng);
-  pickupText=await reverseGeocode(point)||pickup.lat.toFixed(5)+', '+pickup.lng.toFixed(5);
-  label.textContent='Départ : '+pickupText;document.getElementById('searchA').value=pickupText;document.getElementById('pickupAddress').value=pickupText;document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : choisissez votre destination';state.textContent='Position détectée ✓';
+ navigator.geolocation.getCurrentPosition(p=>{
+  const pos={lat:p.coords.latitude,lng:p.coords.longitude};
+  const point=new google.maps.LatLng(pos.lat,pos.lng);
+  pickup=pos;
+  pickupText='Position GPS';
+  label.textContent='Départ : Position GPS détectée';
+  document.getElementById('searchA').value='Position GPS';
+  document.getElementById('pickupAddress').value='Position GPS';
+  document.getElementById('mapRouteSummary').innerHTML='A : Position GPS détectée<br>B : choisissez votre destination';
+  state.textContent='Position détectée ✓';
   map.setCenter(point);map.setZoom(16);
   if(pickupMarker)pickupMarker.setMap(null);
   pickupMarker=new google.maps.Marker({position:point,map,title:'Votre position de départ',label:{text:'A',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#102536',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+  reverseGeocode(point).then(address=>{
+   if(address){
+    pickupText=address;
+    label.textContent='Départ : '+address;
+    document.getElementById('searchA').value=address;
+    document.getElementById('pickupAddress').value=address;
+    document.getElementById('mapRouteSummary').innerHTML='A : '+address+'<br>B : choisissez votre destination';
+   }else{
+    pickupText=pos.lat.toFixed(5)+', '+pos.lng.toFixed(5);
+    document.getElementById('searchA').value=pickupText;
+    document.getElementById('pickupAddress').value=pickupText;
+   }
+  });
   if(destination)drawRoute();
  },()=>{
-  state.textContent='Autorisation GPS requise';label.textContent='Autorisez la localisation pour détecter le départ';
+  state.textContent='Autorisation GPS requise';
+  label.textContent='Autorisez la localisation pour détecter le départ';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 function setPoint(which,location,name){
@@ -253,64 +272,25 @@ function choosePlacePrediction(which,pred){
  const input=document.getElementById(which==='A'?'searchA':'searchB');
  list.classList.remove('show');
  input.value=pred.description;
- if(which==='B'){
-  if(!pickup){alert('La position de départ A n’est pas encore disponible.');return;}
-  currentPrice=null;currentDistance=null;currentTariff='';
-  const box=document.getElementById('priceBox');
-  box.hidden=false;box.classList.remove('unavailable');
-  document.getElementById('priceLabel').textContent='CALCUL DU TRAJET…';
-  document.getElementById('estimatedPrice').textContent='…';
-  document.getElementById('priceMeta').textContent='Google Maps calcule directement le trajet vers '+pred.description;
-  document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : calcul de l’itinéraire…';
-  const requestId=++routeRequestId;
-  directionsService.route({origin:pickup,destination:pred.description,travelMode:google.maps.TravelMode.DRIVING},(response,status)=>{
-   if(requestId!==routeRequestId)return;
-   if(status!=='OK'||!response||!response.routes||!response.routes[0]||!response.routes[0].legs||!response.routes[0].legs.length){
-    box.hidden=false;box.classList.add('unavailable');
-    document.getElementById('priceLabel').textContent='ITINÉRAIRE INTROUVABLE';
-    document.getElementById('estimatedPrice').textContent='—';
-    document.getElementById('priceMeta').textContent='Google Directions : '+status+'. Choisissez une autre suggestion ou un point sur la carte.';
-    document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>Erreur de calcul du trajet : '+status;
-    directionsRenderer.set('directions',null);
-    return;
-   }
-   const route=response.routes[0];
-   const end=route.legs[route.legs.length-1].end_location;
-   if(!google.maps.geometry.poly.containsLocation(end,kenitraPolygon)){
-    box.hidden=false;box.classList.add('unavailable');
-    document.getElementById('priceLabel').textContent='HORS ZONE';
-    document.getElementById('estimatedPrice').textContent='Non disponible';
-    document.getElementById('priceMeta').textContent='Cette adresse est en dehors de la zone de livraison de Kénitra.';
-    document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : destination hors zone.';
-    directionsRenderer.set('directions',null);
-    return;
-   }
-   destination={lat:end.lat(),lng:end.lng()};
-   destinationText=pred.description;
-   document.getElementById('deliveryAddress').value=destinationText;
-   document.getElementById('destLabel').textContent=destinationText;
-   if(destMarker)destMarker.setMap(null);
-   destMarker=new google.maps.Marker({position:end,map,title:'Destination B',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
-   directionsRenderer.setDirections(response);
-   map.fitBounds(route.bounds);
-   const meters=route.legs.reduce((sum,leg)=>sum+(leg.distance?.value||0),0);
-   currentDistance=meters/1000;
-   applyAppPricing(currentDistance);
-   document.getElementById('mapRouteSummary').innerHTML='A : '+pickupText+'<br>B : '+destinationText+'<br>Distance : '+currentDistance.toFixed(1)+' km';
-  });
-  return;
- }
  const service=new google.maps.places.PlacesService(map);
  service.getDetails({placeId:pred.place_id},(place,status)=>{
-  if(status===google.maps.places.PlacesServiceStatus.OK&&place&&place.geometry&&place.geometry.location){
-   setPoint(which,place.geometry.location,place.formatted_address||place.name||pred.description);
-  }else{
+  if(status!==google.maps.places.PlacesServiceStatus.OK||!place||!place.geometry||!place.geometry.location){
    const box=document.getElementById('priceBox');
    box.hidden=false;box.classList.add('unavailable');
-   document.getElementById('priceLabel').textContent='LIEU INTROUVABLE';
+   document.getElementById('priceLabel').textContent='LIEU NON DISPONIBLE';
    document.getElementById('estimatedPrice').textContent='—';
-   document.getElementById('priceMeta').textContent='Google Places : '+status+'. Réessayez avec une autre adresse.';
+   document.getElementById('priceMeta').textContent='Google Places : '+status+'. Réessayez ou choisissez le point sur la carte.';
+   return;
   }
+  const location=place.geometry.location;
+  if(!google.maps.geometry.poly.containsLocation(location,kenitraPolygon)){
+   alert('Ce lieu est hors de la zone de livraison de Kénitra.');
+   return;
+  }
+  setPoint(which,location,pred.description);
+  map.setCenter(location);
+  map.setZoom(15);
+  if(which==='B'&&pickup&&destination)drawRoute();
  });
 }
 function searchPlaces(which,value){

@@ -206,7 +206,7 @@ function setPoint(which,location,name){
   destination=pos;destinationText=name;
   document.getElementById('searchB').value=name;
   document.getElementById('deliveryAddress').value=name;
-  document.getElementById('destLabel').textContent=name;
+  const destLabel=document.getElementById('destLabel');if(destLabel)destLabel.textContent=name;
   if(destMarker)destMarker.setMap(null);
   destMarker=new google.maps.Marker({position:location,map,title:'Destination B',label:{text:'B',color:'#fff',fontWeight:'bold'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#FF795E',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
  }

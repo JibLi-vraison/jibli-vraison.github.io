@@ -290,7 +290,7 @@ function getMoroccoHour(){
 function applyAppPricing(distanceKm){
  const box=document.getElementById('priceBox');
  const {hour}=getMoroccoHour();
- const isNight=hour>=21&&hour<24;
+ const isNight=hour>=20&&hour<24;
  currentTariff=isNight?'Tarif soirée':'Tarif normal';
  let price=null;
  if(distanceKm<=3)price=isNight?20:15;

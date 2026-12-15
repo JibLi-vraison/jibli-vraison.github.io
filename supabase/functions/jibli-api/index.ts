@@ -163,7 +163,7 @@ async function handle(req: Request, origin: string | null) {
     if (action === "admin_list_orders") {
       const { profile } = await requireRole(req, "admin");
       const { data, error } = await admin.from("orders")
-        .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,pickup_lat,pickup_lng,destination_label,destination_lat,destination_lng,parcel_category,parcel_description,distance_km,price_mad,assigned_courier_id,created_at,confirmed_at,assigned_at,picked_up_at,delivered_at,cancelled_at,assigned_courier:profiles!orders_assigned_courier_id_fkey(id,display_name,phone)")
+        .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,pickup_lat,pickup_lng,destination_label,destination_lat,destination_lng,parcel_category,parcel_description,handover_method,notes,distance_km,price_mad,assigned_courier_id,created_at,confirmed_at,assigned_at,picked_up_at,delivered_at,cancelled_at,assigned_courier:profiles!orders_assigned_courier_id_fkey(id,display_name,phone)")
         .order("created_at", { ascending: false }).limit(300);
       if (error) throw error;
       return json({ orders: data }, 200, origin);
@@ -260,7 +260,7 @@ async function handle(req: Request, origin: string | null) {
       const { user, profile } = await requireRole(req, "courier");
       if (profile.role !== "courier") return fail("Courier account required", 403, origin);
       const { data, error } = await admin.from("orders")
-        .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,destination_label,parcel_category,parcel_description,price_mad,distance_km,created_at,assigned_at,picked_up_at")
+        .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,destination_label,parcel_category,parcel_description,handover_method,notes,price_mad,distance_km,created_at,assigned_at,picked_up_at")
         .eq("assigned_courier_id", user.id).in("status", ["assigned", "in_delivery"])
         .order("assigned_at", { ascending: false });
       if (error) throw error;

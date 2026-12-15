@@ -22,9 +22,6 @@ enabled = true
 [studio]
 enabled = true
 
-[inbucket]
-enabled = true
-
 [storage]
 enabled = true
 

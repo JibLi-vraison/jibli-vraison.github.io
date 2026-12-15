@@ -76,8 +76,8 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <section id="homeScreen" class="screen active">
 <header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="Logo JibLi"></div><div class="brandname">JibLi-vraison</div><span class="pill">KÉNITRA</span></div>
 <div class="hero"><div class="eyebrow">SERVICE DE LIVRAISON À MOTO</div><h1>Votre colis.<br>Notre priorité.</h1><p>Une livraison simple et rapide à Kénitra. Indiquez votre position, choisissez votre destination et envoyez votre demande directement à JibLi-vraison.</p>
-<div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation de votre demande sur WhatsApp</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
-<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
+<div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation et suivi de votre commande en ligne</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
+<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="trackBtn" type="button">Suivre ma commande</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
 <div class="brandfoot">Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
 
 <section id="mapScreen" class="screen">
@@ -469,7 +469,7 @@ document.getElementById('sendOrder').onclick=async()=>{
   document.getElementById('qrCode').innerHTML='';
   const qrPayload=JSON.stringify({order_id:data.order.id,qr_token:data.qr_token});
   new QRCode(document.getElementById('qrCode'),{text:qrPayload,width:220,height:220,colorDark:'#102536',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
-  localStorage.setItem('jibli_last_order',JSON.stringify({public_code:data.order.public_code,tracking_token:data.tracking_token,created_at:data.order.created_at}));
+  localStorage.setItem('jibli_last_order',JSON.stringify({public_code:data.order.public_code,tracking_token:data.tracking_token,qr_token:data.qr_token,order_id:data.order.id,created_at:data.order.created_at}));
   document.getElementById('receiptSheet').classList.add('open');
  }catch(e){
   alert('Impossible d’enregistrer la commande : '+(e.message||'Erreur inconnue'));
@@ -478,7 +478,18 @@ document.getElementById('sendOrder').onclick=async()=>{
  }
 };
 document.getElementById('closeReceipt').onclick=()=>document.getElementById('receiptSheet').classList.remove('open');
-document.getElementById('saveReceipt').onclick=()=>{document.getElementById('receiptSheet').classList.remove('open');alert('Votre reçu est enregistré dans cet appareil.');};
+document.getElementById('saveReceipt').onclick=()=>{document.getElementById('receiptSheet').classList.remove('open');alert('Votre reçu et les informations de suivi sont conservés sur cet appareil.');};
+document.getElementById('trackBtn').onclick=async()=>{
+ const saved=localStorage.getItem('jibli_last_order');
+ if(!saved){alert('Aucune commande enregistrée sur cet appareil.');return;}
+ let order;try{order=JSON.parse(saved);}catch{alert('Informations de suivi indisponibles.');return;}
+ try{
+  const {data,error}=await supabase.functions.invoke('jibli-api',{body:{action:'track_order',public_code:order.public_code,tracking_token:order.tracking_token}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  const labels={new:'Nouvelle demande',confirmed:'Confirmée',refused:'Refusée',assigned:'Livreur affecté',in_delivery:'En cours de livraison',delivered:'Livrée',cancelled:'Annulée'};
+  alert('Commande : '+data.order.public_code+'\\nStatut : '+(labels[data.order.status]||data.order.status)+'\\nPrix : '+data.order.price_mad+' DH');
+ }catch(e){alert('Impossible de consulter le suivi : '+(e.message||'Erreur'));}
+};
 
 </script>
 </body></html>

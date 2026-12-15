@@ -44,6 +44,37 @@ function currentMoroccoHour() {
   }).formatToParts(new Date());
   return Number(parts.find((p) => p.type === "hour")?.value ?? "0");
 }
+async function getServerDrivingDistanceKm(
+  pickupLat: number, pickupLng: number, destinationLat: number, destinationLng: number,
+): Promise<number> {
+  const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY") ?? "";
+  if (!apiKey) throw new Error("Server route service is not configured");
+  const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": apiKey,
+      "X-Goog-FieldMask": "routes.distanceMeters",
+    },
+    body: JSON.stringify({
+      origin: { location: { latLng: { latitude: pickupLat, longitude: pickupLng } } },
+      destination: { location: { latLng: { latitude: destinationLat, longitude: destinationLng } } },
+      travelMode: "DRIVE",
+      routingPreference: "TRAFFIC_UNAWARE",
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) {
+    // Do not return Google's raw response: it may contain configuration details.
+    throw new Error("Could not calculate the route. Please try again.");
+  }
+  const result = await response.json();
+  const meters = Number(result?.routes?.[0]?.distanceMeters);
+  if (!Number.isFinite(meters) || meters <= 0) {
+    throw new Error("No driving route found between these locations.");
+  }
+  return meters / 1000;
+}
 function calculatePrice(distance: number) {
   const hour = currentMoroccoHour();
   const night = hour >= 20 && hour < 24;
@@ -111,7 +142,6 @@ async function handle(req: Request, origin: string | null) {
       const parcel_description = str(body.parcel_description, 500);
       const handover_method = str(body.handover_method, 40) || "Devant le bâtiment";
       const notes = str(body.notes, 500);
-      const distance = Number(body.distance_km);
       const pickup_lat = Number(body.pickup_lat);
       const pickup_lng = Number(body.pickup_lng);
       const destination_lat = Number(body.destination_lat);
@@ -123,12 +153,19 @@ async function handle(req: Request, origin: string | null) {
       if (body.parcel_declared_legal !== true || body.terms_accepted !== true) {
         return fail("Parcel declaration and terms acceptance are required", 422, origin);
       }
-      if (!Number.isFinite(distance) || distance <= 0 || distance > 13) return fail("Distance outside service area", 422, origin);
       const coords = [pickup_lat, pickup_lng, destination_lat, destination_lng];
       if (!coords.every(Number.isFinite) || Math.abs(pickup_lat) > 90 || Math.abs(destination_lat) > 90 ||
           Math.abs(pickup_lng) > 180 || Math.abs(destination_lng) > 180) {
         return fail("Valid pickup and destination coordinates are required", 422, origin);
       }
+      let distance: number;
+      try {
+        distance = await getServerDrivingDistanceKm(pickup_lat, pickup_lng, destination_lat, destination_lng);
+      } catch (routeError) {
+        const message = routeError instanceof Error ? routeError.message : "Could not calculate the route.";
+        return fail(message, 502, origin);
+      }
+      if (distance > 13) return fail("Distance outside service area", 422, origin);
       const { price, tariff } = calculatePrice(distance);
       const trackingToken = randomHex(32);
       const qrToken = randomHex(32);

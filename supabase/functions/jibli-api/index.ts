@@ -109,12 +109,14 @@ async function handle(req: Request, origin: string | null) {
       const destination_label = str(body.destination_label, 240);
       const parcel_category = str(body.parcel_category, 60);
       const parcel_description = str(body.parcel_description, 500);
+      const handover_method = str(body.handover_method, 40) || "Devant le bâtiment";
+      const notes = str(body.notes, 500);
       const distance = Number(body.distance_km);
       const pickup_lat = Number(body.pickup_lat);
       const pickup_lng = Number(body.pickup_lng);
       const destination_lat = Number(body.destination_lat);
       const destination_lng = Number(body.destination_lng);
-      if (!sender_name || !receiver_name || !pickup_label || !destination_label || !parcel_category || !parcel_description) {
+      if (!sender_name || !receiver_name || !pickup_label || !destination_label || !parcel_category || !parcel_description || !["Devant le bâtiment", "À votre porte"].includes(handover_method)) {
         return fail("Please complete all required fields", 422, origin);
       }
       if (!validPhone(sender_phone) || !validPhone(receiver_phone)) return fail("Invalid phone number", 422, origin);
@@ -135,7 +137,7 @@ async function handle(req: Request, origin: string | null) {
         public_code: publicCode, status: "new",
         sender_name, sender_phone, receiver_name, receiver_phone,
         pickup_label, pickup_lat, pickup_lng, destination_label, destination_lat, destination_lng,
-        parcel_category, parcel_description, parcel_declared_legal: true, terms_accepted: true,
+        parcel_category, parcel_description, handover_method, notes: notes || null, parcel_declared_legal: true, terms_accepted: true,
         distance_km: distance, price_mad: price,
         client_tracking_token_hash: await sha256(trackingToken),
         qr_token_hash: await sha256(qrToken),
@@ -165,6 +167,27 @@ async function handle(req: Request, origin: string | null) {
         .order("created_at", { ascending: false }).limit(300);
       if (error) throw error;
       return json({ orders: data }, 200, origin);
+    }
+
+    if (action === "admin_create_courier") {
+      await requireRole(req, "admin");
+      const email = str(body.email, 254).toLowerCase();
+      const password = str(body.temporary_password, 128);
+      const displayName = str(body.display_name, 100);
+      const phone = str(body.phone, 24);
+      if (!email.includes("@") || !email.includes(".") || password.length < 10 || !displayName || !validPhone(phone)) {
+        return fail("Provide a valid email, a temporary password of at least 10 characters, a name and a valid phone", 422, origin);
+      }
+      const { data, error } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { display_name: displayName },
+      });
+      if (error || !data.user) throw error ?? new Error("Could not create courier account");
+      const { error: profileError } = await admin.from("profiles")
+        .update({ display_name: displayName, phone, active: true })
+        .eq("id", data.user.id);
+      if (profileError) throw profileError;
+      return json({ courier: { id: data.user.id, email, display_name: displayName, phone, active: true } }, 201, origin);
     }
 
     if (action === "admin_list_couriers") {

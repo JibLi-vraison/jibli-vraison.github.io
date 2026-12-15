@@ -161,7 +161,7 @@ async function handle(req: Request, origin: string | null) {
     if (action === "admin_list_orders") {
       const { profile } = await requireRole(req, "admin");
       const { data, error } = await admin.from("orders")
-        .select("*, assigned_courier:profiles!orders_assigned_courier_id_fkey(id,display_name,phone)")
+        .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,pickup_lat,pickup_lng,destination_label,destination_lat,destination_lng,parcel_category,parcel_description,distance_km,price_mad,assigned_courier_id,created_at,confirmed_at,assigned_at,picked_up_at,delivered_at,cancelled_at,assigned_courier:profiles!orders_assigned_courier_id_fkey(id,display_name,phone)")
         .order("created_at", { ascending: false }).limit(300);
       if (error) throw error;
       return json({ orders: data }, 200, origin);

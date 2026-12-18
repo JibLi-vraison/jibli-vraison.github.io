@@ -166,7 +166,6 @@ async function handle(req: Request, origin: string | null) {
         const message = routeError instanceof Error ? routeError.message : "Could not calculate the route.";
         return fail(message, 502, origin);
       }
-      if (distance > 13) return fail("Distance outside service area", 422, origin);
       const { price, tariff } = calculatePrice(distance);
       const trackingToken = randomHex(32);
       const qrToken = randomHex(32);

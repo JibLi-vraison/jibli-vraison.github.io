@@ -82,7 +82,7 @@ function calculatePrice(distance: number) {
   const billedKm = Math.ceil(distance);
   let price: number;
   if (billedKm <= 4) price = 20;
-  else if (billedKm <= 9) price = 20 + (billedKm - 4);
+  else if (billedKm <= 9) price = 20 + billedKm;
   else if (billedKm === 10) price = 35;
   else price = 35 + 2 * (billedKm - 10);
   return { price, tariff: "standard", billed_km: billedKm };

@@ -76,15 +76,16 @@ async function getServerDrivingDistanceKm(
   return meters / 1000;
 }
 function calculatePrice(distance: number) {
-  const hour = currentMoroccoHour();
-  const night = hour >= 20 && hour < 24;
-  const bands: [number, number, number][] = [
-    [3, 15, 20], [4, 18, 23], [5, 20, 25], [6, 22, 27],
-    [7, 25, 30], [8, 27, 32], [9, 30, 35], [10, 32, 37], [13, 35, 40],
-  ];
-  const band = bands.find(([max]) => distance <= max);
-  if (!band) throw new Error("Distance outside service area");
-  return { price: night ? band[2] : band[1], tariff: night ? "evening" : "normal" };
+  if (!Number.isFinite(distance) || distance <= 0) {
+    throw new Error("Invalid route distance");
+  }
+  const billedKm = Math.ceil(distance);
+  let price: number;
+  if (billedKm <= 4) price = 20;
+  else if (billedKm <= 9) price = 20 + (billedKm - 4);
+  else if (billedKm === 10) price = 35;
+  else price = 35 + 2 * (billedKm - 10);
+  return { price, tariff: "standard", billed_km: billedKm };
 }
 async function requirePublishable(req: Request) {
   const key = req.headers.get("apikey") ?? "";

@@ -296,7 +296,7 @@ function applyAppPricing(distanceKm){
  const billedKm=Math.ceil(distanceKm);
  let price;
  if(billedKm<=4)price=20;
- else if(billedKm<=9)price=20+(billedKm-4);
+ else if(billedKm<=9)price=20+billedKm;
  else if(billedKm===10)price=35;
  else price=35+2*(billedKm-10);
  currentPrice=price;

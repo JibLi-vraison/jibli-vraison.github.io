@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102536"><meta name="description" content="JibLi-vraison, livraison à Kénitra">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../file_00000000c4008243bf18120f7d1977ef.png">
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA0nXHHyHRpw1vMo-TmUeD79M7biu5ZXe0&libraries=places,geometry"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA0nXHHyHRpw1vMo-TmUeD79M7biu5ZXe0&libraries=places,geometry"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <title>JibLi-vraison</title>
 <style>
 :root{--navy:#102536;--teal:#16B8A6;--paper:#F4F7F8;--coral:#FF795E;--ink:#152633;--muted:#667985;--line:#dce5e9}
@@ -70,14 +70,15 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 .choice{border:1px solid var(--line);border-radius:12px;padding:12px;background:white;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750}.choice:has(input:checked){border-color:var(--teal);background:#e9f9f6}.choice input{width:auto;accent-color:var(--teal)}
 .primary{width:100%;border:0;border-radius:14px;background:var(--teal);color:#082e2b;padding:16px;font-weight:900;font-size:16px;margin-top:12px}
 .summary{background:#eaf5f5;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin:10px 0}
+.receipt-card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin:12px 0}.receipt-card #qrCode{display:flex;justify-content:center;margin:16px auto}.receipt-card #qrCode img{max-width:220px}.receipt-code{font-size:22px;font-weight:950;color:var(--navy);letter-spacing:1px}.declaration{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;color:#425763;margin:12px 0}.declaration input{width:auto;margin-top:3px}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.hero{margin-top:28px}.features{gap:8px}.feature{padding:12px}}
 </style></head><body>
 <section id="homeScreen" class="screen active">
 <header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="Logo JibLi"></div><div class="brandname">JibLi-vraison</div><span class="pill">KÉNITRA</span></div>
 <div class="hero"><div class="eyebrow">SERVICE DE LIVRAISON À MOTO</div><h1>Votre colis.<br>Notre priorité.</h1><p>Une livraison simple et rapide à Kénitra. Indiquez votre position, choisissez votre destination et envoyez votre demande directement à JibLi-vraison.</p>
-<div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation de votre demande sur WhatsApp</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
-<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
-<div class="brandfoot">Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
+<div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation et suivi de votre commande en ligne</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
+<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="trackBtn" type="button">Suivre ma commande</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
+<div class="brandfoot">Horaires : lundi–vendredi 16h00–00h00 · samedi 12h00–00h00 · dimanche 10h00–00h00<br>Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
 
 <section id="mapScreen" class="screen">
 <div id="map"></div><div class="center-picker"><div class="center-label">Placez le point ici</div><div class="center-pin">📍</div></div><div class="maphead"><div class="mapbar"><button class="back" id="homeBack">←</button><span class="mapbrand">JibLi-vraison</span><span class="gpsstate" id="gpsState">Recherche GPS…</span></div>
@@ -88,19 +89,22 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="tariffs-trigger" id="showTariffsBtn" type="button">Consulter les tarifs</button><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
 
-<div class="tariff-sheet" id="tariffSheet"><div class="tariff-body"><div class="sheettop"><h2>Nos tarifs de livraison</h2><button class="close" id="closeTariffs">✕</button></div><div class="sheetinner"><table class="tariff-table"><thead><tr><th>Distance</th><th>Tarif normal</th><th>Tarif soirée</th></tr></thead><tbody><tr><td>Jusqu’à 3 km</td><td>15 DH</td><td>20 DH</td></tr><tr><td>3 à 4 km</td><td>18 DH</td><td>23 DH</td></tr><tr><td>4 à 5 km</td><td>20 DH</td><td>25 DH</td></tr><tr><td>5 à 6 km</td><td>22 DH</td><td>27 DH</td></tr><tr><td>6 à 7 km</td><td>25 DH</td><td>30 DH</td></tr><tr><td>7 à 8 km</td><td>27 DH</td><td>32 DH</td></tr><tr><td>8 à 9 km</td><td>30 DH</td><td>35 DH</td></tr><tr><td>9 à 10 km</td><td>32 DH</td><td>37 DH</td></tr><tr><td>10 à 13 km</td><td>35 DH</td><td>40 DH</td></tr></tbody></table><p class="tariff-note">Le tarif appliqué est déterminé automatiquement selon la période de livraison. Au-delà de 13 km, le service n’est pas disponible.</p></div></div></div>
+<div class="tariff-sheet" id="tariffSheet"><div class="tariff-body"><div class="sheettop"><h2>Nos tarifs de livraison</h2><button class="close" id="closeTariffs">✕</button></div><div class="sheetinner"><table class="tariff-table"><thead><tr><th>Distance</th><th>Tarif</th></tr></thead><tbody><tr><td>1 à 4 km</td><td>20 DH</td></tr><tr><td>5 km</td><td>25 DH</td></tr><tr><td>6 km</td><td>26 DH</td></tr><tr><td>7 km</td><td>27 DH</td></tr><tr><td>8 km</td><td>28 DH</td></tr><tr><td>9 km</td><td>29 DH</td></tr><tr><td>10 km</td><td>35 DH</td></tr><tr><td>Au-delà de 10 km</td><td>+2 DH par km</td></tr></tbody></table><p class="tariff-note">La distance facturée est arrondie au kilomètre supérieur. Au-delà de 10 km, 2 DH sont ajoutés par kilomètre supplémentaire.</p></div></div></div>
 <div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Détails de la commande</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
 <div class="summary" id="routeSummary">Départ : localisation en cours<br>Destination : non sélectionnée</div>
 <div class="field"><label>MODE DE REMISE</label><div class="grid"><label class="choice"><input type="radio" name="handover" value="Devant le bâtiment" checked>Devant le bâtiment</label><label class="choice"><input type="radio" name="handover" value="À votre porte">À votre porte</label></div></div>
 <div class="field"><label>LIEU DE PRISE EN CHARGE</label><input id="pickupAddress" type="text" placeholder="Rue, bâtiment, quartier"></div>
-<div class="field"><label>TÉLÉPHONE DE L'EXPÉDITEUR</label><input id="sender" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX" required></div>
+<div class="field"><label>NOM DE L'EXPÉDITEUR</label><input id="senderName" type="text" maxlength="100" placeholder="Nom complet" required></div><div class="field"><label>TÉLÉPHONE DE L'EXPÉDITEUR</label><input id="sender" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX" required></div>
 <div class="field"><label>LIEU DE LIVRAISON</label><input id="deliveryAddress" type="text" placeholder="Rue, bâtiment, quartier"></div>
-<div class="field"><label>TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX"></div>
+<div class="field"><label>NOM DU DESTINATAIRE</label><input id="receiverName" type="text" maxlength="100" placeholder="Nom complet" required></div><div class="field"><label>TÉLÉPHONE DU DESTINATAIRE</label><input id="receiver" type="tel" inputmode="tel" placeholder="+212 6XXXXXXXX" required></div>
 <div class="field"><label>CE QU'IL FAUT LIVRER</label><select id="kind"><option value="">Choisir le type de livraison</option><option>E-commerce</option><option>Pharmacie</option><option>Courses diverses</option><option>Petits colis</option><option>Autre service</option></select></div>
-<div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div>
-<button class="primary" id="sendOrder">Confirmer la commande sur WhatsApp →</button>
+<div class="field"><label>DESCRIPTION DU COLIS</label><textarea id="parcelDescription" rows="2" maxlength="500" placeholder="Décrivez précisément le contenu du colis" required></textarea></div><div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div><label class="declaration"><input type="checkbox" id="legalDeclaration">Je déclare que le colis ne contient aucun produit illégal, dangereux ou interdit et que les informations fournies sont exactes.</label><label class="declaration"><input type="checkbox" id="termsAccepted">J’accepte les conditions du service et la vérification du contenu déclaré si nécessaire.</label>
+<button class="primary" id="sendOrder">Envoyer ma commande →</button>
 </div></div></div>
-<script>
+<div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">J’ai conservé mon reçu</button><p class="muted">Conservez le code de suivi et ce reçu. Ne partagez pas le QR code avant la livraison.</p></div></div></div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm";
+const supabase = createClient("https://oubilgmfviouzyaivbvg.supabase.co","sb_publishable_gBT4yECCPYugRtbu3skP7Q_GRRvw8gt");
 let installPrompt=null;const installBtn=document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
 installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
@@ -289,25 +293,19 @@ function getMoroccoHour(){
 }
 function applyAppPricing(distanceKm){
  const box=document.getElementById('priceBox');
- const {hour}=getMoroccoHour();
- const isNight=hour>=20&&hour<24;
- currentTariff=isNight?'Tarif soirée':'Tarif normal';
- let price=null;
- if(distanceKm<=3)price=isNight?20:15;
- else if(distanceKm<=4)price=isNight?23:18;
- else if(distanceKm<=5)price=isNight?25:20;
- else if(distanceKm<=6)price=isNight?27:22;
- else if(distanceKm<=7)price=isNight?30:25;
- else if(distanceKm<=8)price=isNight?32:27;
- else if(distanceKm<=9)price=isNight?35:30;
- else if(distanceKm<=10)price=isNight?37:32;
- else if(distanceKm<=13)price=isNight?40:35;
+ const billedKm=Math.ceil(distanceKm);
+ let price;
+ if(billedKm<=4)price=20;
+ else if(billedKm<=9)price=20+billedKm;
+ else if(billedKm===10)price=35;
+ else price=35+2*(billedKm-10);
  currentPrice=price;
+ currentTariff='Tarif JibLi-vraison';
  box.hidden=false;
- box.classList.toggle('unavailable',price===null);
- document.getElementById('priceLabel').textContent=price===null?'SERVICE NON DISPONIBLE':currentTariff.toUpperCase();
- document.getElementById('estimatedPrice').textContent=price===null?'Non disponible':price+' DH';
- document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km';
+ box.classList.remove('unavailable');
+ document.getElementById('priceLabel').textContent=currentTariff.toUpperCase();
+ document.getElementById('estimatedPrice').textContent=price+' DH';
+ document.getElementById('priceMeta').textContent='Distance : '+distanceKm.toFixed(1)+' km · Distance facturée : '+billedKm+' km';
 }
 function choosePlacePrediction(which,pred){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');
@@ -433,21 +431,59 @@ document.getElementById('startBtn').onclick=showMap;
 document.getElementById('homeBack').onclick=()=>{mapScreen.classList.remove('active');home.classList.add('active');};
 document.getElementById('destinationBtn').onclick=confirmDestination;
 document.getElementById('closeSheet').onclick=()=>sheet.classList.remove('open');
-document.getElementById('sendOrder').onclick=()=>{
+document.getElementById('sendOrder').onclick=async()=>{
+ const btn=document.getElementById('sendOrder');
  const kind=document.getElementById('kind').value;
+ const senderName=document.getElementById('senderName').value.trim();
  const sender=document.getElementById('sender').value.trim();
- const pickupAddress=document.getElementById('pickupAddress').value.trim()||pickupText;
- const deliveryAddress=document.getElementById('deliveryAddress').value.trim()||destinationText;
+ const receiverName=document.getElementById('receiverName').value.trim();
  const receiver=document.getElementById('receiver').value.trim();
+ const parcelDescription=document.getElementById('parcelDescription').value.trim();
  const notes=document.getElementById('notes').value.trim();
  const handover=document.querySelector('input[name="handover"]:checked')?.value||'Devant le bâtiment';
  if(!pickup||!destination){alert('Veuillez sélectionner le départ et la destination.');return;}
- if(!sender){alert('Veuillez saisir le téléphone de l’expéditeur.');return;}
- if(!kind){alert('Veuillez choisir ce qu’il faut livrer.');return;}
- const link='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(pickup.lat+','+pickup.lng)+'&destination='+encodeURIComponent(destination.lat+','+destination.lng);
- if(currentPrice===null||currentDistance===null){alert('Le tarif n’est pas encore calculé ou la distance dépasse 13 km.');return;}
- const msg=['🚚 NOUVELLE DEMANDE JIBLI-VRAISON','📍 Lieu de prise en charge : '+pickupAddress,'🏁 Lieu de livraison : '+deliveryAddress,'📏 Distance : '+currentDistance.toFixed(1)+' km','💰 Tarif : '+currentPrice+' DH ('+currentTariff+')','📦 Contenu / Type : '+kind,'🤝 Mode de remise : '+handover,'📞 Téléphone expéditeur : '+sender,'📞 Téléphone destinataire : '+(receiver||'Non renseigné'),'📝 Commentaire : '+(notes||'Aucun'),'🗺️ Itinéraire : '+link].join('\n');
- window.open('https://wa.me/212634084543?text='+encodeURIComponent(msg),'_blank');
+ if(!senderName||!sender||!receiverName||!receiver||!kind||!parcelDescription){alert('Veuillez remplir les informations de l’expéditeur, du destinataire et du colis.');return;}
+ if(!document.getElementById('legalDeclaration').checked||!document.getElementById('termsAccepted').checked){alert('Veuillez accepter les déclarations obligatoires.');return;}
+ if(currentDistance===null||currentPrice===null){alert('Le tarif n’est pas encore calculé.');return;}
+ btn.disabled=true;btn.textContent='Envoi en cours…';
+ try{
+  const {data,error}=await supabase.functions.invoke('jibli-api',{body:{
+   action:'create_order',sender_name:senderName,sender_phone:sender,
+   receiver_name:receiverName,receiver_phone:receiver,
+   pickup_label:pickupText,pickup_lat:pickup.lat,pickup_lng:pickup.lng,
+   destination_label:destinationText,destination_lat:destination.lat,destination_lng:destination.lng,
+   parcel_category:kind,parcel_description:parcelDescription,
+   handover_method:handover,notes,parcel_declared_legal:true,terms_accepted:true,distance_km:currentDistance
+  }});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  document.getElementById('orderSheet').classList.remove('open');
+  document.getElementById('receiptCode').textContent=data.order.public_code;
+  document.getElementById('receiptSummary').innerHTML='Distance : '+Number(data.order.distance_km).toFixed(1)+' km<br>Tarif : '+data.order.price_mad+' DH<br>Statut : Nouvelle demande';
+  document.getElementById('qrCode').innerHTML='';
+  const qrPayload=JSON.stringify({order_id:data.order.id,qr_token:data.qr_token});
+  new QRCode(document.getElementById('qrCode'),{text:qrPayload,width:220,height:220,colorDark:'#102536',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+  localStorage.setItem('jibli_last_order',JSON.stringify({public_code:data.order.public_code,tracking_token:data.tracking_token,qr_token:data.qr_token,order_id:data.order.id,created_at:data.order.created_at}));
+  document.getElementById('receiptSheet').classList.add('open');
+ }catch(e){
+  alert('Impossible d’enregistrer la commande : '+(e.message||'Erreur inconnue'));
+ }finally{
+  btn.disabled=false;btn.textContent='Envoyer ma commande →';
+ }
 };
+document.getElementById('closeReceipt').onclick=()=>document.getElementById('receiptSheet').classList.remove('open');
+document.getElementById('saveReceipt').onclick=()=>{document.getElementById('receiptSheet').classList.remove('open');alert('Votre reçu et les informations de suivi sont conservés sur cet appareil.');};
+document.getElementById('trackBtn').onclick=async()=>{
+ const saved=localStorage.getItem('jibli_last_order');
+ if(!saved){alert('Aucune commande enregistrée sur cet appareil.');return;}
+ let order;try{order=JSON.parse(saved);}catch{alert('Informations de suivi indisponibles.');return;}
+ try{
+  const {data,error}=await supabase.functions.invoke('jibli-api',{body:{action:'track_order',public_code:order.public_code,tracking_token:order.tracking_token}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  const labels={new:'Nouvelle demande',confirmed:'Confirmée',refused:'Refusée',assigned:'Livreur affecté',in_delivery:'En cours de livraison',delivered:'Livrée',cancelled:'Annulée'};
+  alert('Commande : '+data.order.public_code+'\\nStatut : '+(labels[data.order.status]||data.order.status)+'\\nPrix : '+data.order.price_mad+' DH');
+ }catch(e){alert('Impossible de consulter le suivi : '+(e.message||'Erreur'));}
+};
+
 </script>
 </body></html>

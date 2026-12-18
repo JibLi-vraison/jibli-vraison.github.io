@@ -12,7 +12,7 @@ const admin = createClient(PROJECT_URL, SERVICE_ROLE_KEY, {
 const allowedOrigins = new Set(["https://jibli-vraison.github.io"]);
 const corsHeaders = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://jibli-vraison.github.io",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 });

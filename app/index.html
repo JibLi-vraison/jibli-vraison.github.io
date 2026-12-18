@@ -89,7 +89,7 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="mapbottom"><div class="mapcard"><small>ITINÉRAIRE DE VOTRE LIVRAISON</small><h2 id="pickupLabel">Départ : détection GPS…</h2><div class="summary" id="mapRouteSummary">A : votre point de départ<br>B : choisissez votre destination</div><div class="price-box" id="priceBox" hidden><small id="priceLabel">TARIF ESTIMÉ</small><strong id="estimatedPrice">— DH</strong><span id="priceMeta"></span></div><button class="tariffs-trigger" id="showTariffsBtn" type="button">Consulter les tarifs</button><button class="primary" id="destinationBtn">Saisissez les détails →</button><p class="mapnote">Recherchez les adresses A et B en haut, choisissez une suggestion ou sélectionnez un point sur la carte.</p></div></div>
 </section>
 
-<div class="tariff-sheet" id="tariffSheet"><div class="tariff-body"><div class="sheettop"><h2>Nos tarifs de livraison</h2><button class="close" id="closeTariffs">✕</button></div><div class="sheetinner"><table class="tariff-table"><thead><tr><th>Distance</th><th>Tarif normal</th><th>Tarif soirée</th></tr></thead><tbody><tr><td>Jusqu’à 3 km</td><td>15 DH</td><td>20 DH</td></tr><tr><td>3 à 4 km</td><td>18 DH</td><td>23 DH</td></tr><tr><td>4 à 5 km</td><td>20 DH</td><td>25 DH</td></tr><tr><td>5 à 6 km</td><td>22 DH</td><td>27 DH</td></tr><tr><td>6 à 7 km</td><td>25 DH</td><td>30 DH</td></tr><tr><td>7 à 8 km</td><td>27 DH</td><td>32 DH</td></tr><tr><td>8 à 9 km</td><td>30 DH</td><td>35 DH</td></tr><tr><td>9 à 10 km</td><td>32 DH</td><td>37 DH</td></tr><tr><td>10 à 13 km</td><td>35 DH</td><td>40 DH</td></tr></tbody></table><p class="tariff-note">Le tarif appliqué est déterminé automatiquement selon la période de livraison. Au-delà de 13 km, le service n’est pas disponible.</p></div></div></div>
+<div class="tariff-sheet" id="tariffSheet"><div class="tariff-body"><div class="sheettop"><h2>Nos tarifs de livraison</h2><button class="close" id="closeTariffs">✕</button></div><div class="sheetinner"><table class="tariff-table"><thead><tr><th>Distance</th><th>Tarif</th></tr></thead><tbody><tr><td>1 à 4 km</td><td>20 DH</td></tr><tr><td>5 km</td><td>25 DH</td></tr><tr><td>6 km</td><td>26 DH</td></tr><tr><td>7 km</td><td>27 DH</td></tr><tr><td>8 km</td><td>28 DH</td></tr><tr><td>9 km</td><td>29 DH</td></tr><tr><td>10 km</td><td>35 DH</td></tr><tr><td>Au-delà de 10 km</td><td>+2 DH par km</td></tr></tbody></table><p class="tariff-note">La distance facturée est arrondie au kilomètre supérieur. Au-delà de 10 km, 2 DH sont ajoutés par kilomètre supplémentaire.</p></div></div></div>
 <div class="sheet" id="orderSheet"><div class="sheetbody"><div class="sheettop"><h2>Détails de la commande</h2><button class="close" id="closeSheet">✕</button></div><div class="sheetinner">
 <div class="summary" id="routeSummary">Départ : localisation en cours<br>Destination : non sélectionnée</div>
 <div class="field"><label>MODE DE REMISE</label><div class="grid"><label class="choice"><input type="radio" name="handover" value="Devant le bâtiment" checked>Devant le bâtiment</label><label class="choice"><input type="radio" name="handover" value="À votre porte">À votre porte</label></div></div>
@@ -293,25 +293,19 @@ function getMoroccoHour(){
 }
 function applyAppPricing(distanceKm){
  const box=document.getElementById('priceBox');
- const {hour}=getMoroccoHour();
- const isNight=hour>=20&&hour<24;
- currentTariff=isNight?'Tarif soirée':'Tarif normal';
- let price=null;
- if(distanceKm<=3)price=isNight?20:15;
- else if(distanceKm<=4)price=isNight?23:18;
- else if(distanceKm<=5)price=isNight?25:20;
- else if(distanceKm<=6)price=isNight?27:22;
- else if(distanceKm<=7)price=isNight?30:25;
- else if(distanceKm<=8)price=isNight?32:27;
- else if(distanceKm<=9)price=isNight?35:30;
- else if(distanceKm<=10)price=isNight?37:32;
- else if(distanceKm<=13)price=isNight?40:35;
+ const billedKm=Math.ceil(distanceKm);
+ let price;
+ if(billedKm<=4)price=20;
+ else if(billedKm<=9)price=20+(billedKm-4);
+ else if(billedKm===10)price=35;
+ else price=35+2*(billedKm-10);
  currentPrice=price;
+ currentTariff='Tarif JibLi-vraison';
  box.hidden=false;
- box.classList.toggle('unavailable',price===null);
- document.getElementById('priceLabel').textContent=price===null?'SERVICE NON DISPONIBLE':currentTariff.toUpperCase();
- document.getElementById('estimatedPrice').textContent=price===null?'Non disponible':price+' DH';
- document.getElementById('priceMeta').textContent=price===null?'Distance : '+distanceKm.toFixed(1)+' km — maximum autorisé : 13 km': 'Distance : '+distanceKm.toFixed(1)+' km';
+ box.classList.remove('unavailable');
+ document.getElementById('priceLabel').textContent=currentTariff.toUpperCase();
+ document.getElementById('estimatedPrice').textContent=price+' DH';
+ document.getElementById('priceMeta').textContent='Distance : '+distanceKm.toFixed(1)+' km · Distance facturée : '+billedKm+' km';
 }
 function choosePlacePrediction(which,pred){
  const list=document.getElementById(which==='A'?'suggestA':'suggestB');
@@ -450,7 +444,7 @@ document.getElementById('sendOrder').onclick=async()=>{
  if(!pickup||!destination){alert('Veuillez sélectionner le départ et la destination.');return;}
  if(!senderName||!sender||!receiverName||!receiver||!kind||!parcelDescription){alert('Veuillez remplir les informations de l’expéditeur, du destinataire et du colis.');return;}
  if(!document.getElementById('legalDeclaration').checked||!document.getElementById('termsAccepted').checked){alert('Veuillez accepter les déclarations obligatoires.');return;}
- if(currentDistance===null||currentPrice===null){alert('Le tarif n’est pas encore calculé ou la distance dépasse 13 km.');return;}
+ if(currentDistance===null||currentPrice===null){alert('Le tarif n’est pas encore calculé.');return;}
  btn.disabled=true;btn.textContent='Envoi en cours…';
  try{
   const {data,error}=await supabase.functions.invoke('jibli-api',{body:{

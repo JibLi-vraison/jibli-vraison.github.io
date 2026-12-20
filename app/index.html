@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102536"><meta name="description" content="JibLi-vraison, livraison à Kénitra">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../file_00000000c4008243bf18120f7d1977ef.png">
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA0nXHHyHRpw1vMo-TmUeD79M7biu5ZXe0&libraries=places,geometry"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA0nXHHyHRpw1vMo-TmUeD79M7biu5ZXe0&libraries=places,geometry"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <title>JibLi-vraison</title>
 <style>
 :root{--navy:#102536;--teal:#16B8A6;--paper:#F4F7F8;--coral:#FF795E;--ink:#152633;--muted:#667985;--line:#dce5e9}
@@ -101,10 +101,11 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="field"><label>DESCRIPTION DU COLIS</label><textarea id="parcelDescription" rows="2" maxlength="500" placeholder="Décrivez précisément le contenu du colis" required></textarea></div><div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div><label class="declaration"><input type="checkbox" id="legalDeclaration">Je déclare que le colis ne contient aucun produit illégal, dangereux ou interdit et que les informations fournies sont exactes.</label><label class="declaration"><input type="checkbox" id="termsAccepted">J’accepte les conditions du service et la vérification du contenu déclaré si nécessaire.</label>
 <button class="primary" id="sendOrder">Envoyer ma commande →</button>
 </div></div></div>
-<div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">J’ai conservé mon reçu</button><p class="muted">Conservez le code de suivi et ce reçu. Ne partagez pas le QR code avant la livraison.</p></div></div></div>
+<div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">Télécharger / partager mon reçu PDF</button><p class="muted">Téléchargez le reçu ou partagez-le avec la personne qui réceptionnera le colis.</p></div></div></div>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm";
 const supabase = createClient("https://oubilgmfviouzyaivbvg.supabase.co","sb_publishable_gBT4yECCPYugRtbu3skP7Q_GRRvw8gt");
+let currentReceiptData=null;
 let installPrompt=null;const installBtn=document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
 installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
@@ -457,6 +458,7 @@ document.getElementById('sendOrder').onclick=async()=>{
   }});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
+  currentReceiptData={order:data.order,senderName,sender,receiverName,receiver,pickupText,destinationText,parcelDescription,kind,handover};
   document.getElementById('orderSheet').classList.remove('open');
   document.getElementById('receiptCode').textContent=data.order.public_code;
   document.getElementById('receiptSummary').innerHTML='Distance : '+Number(data.order.distance_km).toFixed(1)+' km<br>Tarif : '+data.order.price_mad+' DH<br>Statut : Nouvelle demande';
@@ -479,7 +481,61 @@ document.getElementById('sendOrder').onclick=async()=>{
  }
 };
 document.getElementById('closeReceipt').onclick=()=>document.getElementById('receiptSheet').classList.remove('open');
-document.getElementById('saveReceipt').onclick=()=>{document.getElementById('receiptSheet').classList.remove('open');alert('Votre reçu et les informations de suivi sont conservés sur cet appareil.');};
+document.getElementById('saveReceipt').onclick=async()=>{
+ const btn=document.getElementById('saveReceipt');
+ if(!currentReceiptData){alert('Les informations du reçu sont indisponibles.');return;}
+ if(!window.jspdf?.jsPDF){alert('Le module PDF ne se charge pas. Vérifiez votre connexion puis réessayez.');return;}
+ btn.disabled=true;btn.textContent='Préparation du reçu…';
+ try{
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const o=currentReceiptData.order;
+  const code=o.public_code||'';
+  let y=18;
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('JibLi-vraison',15,y);y+=10;
+  doc.setFontSize(16);doc.text('RECU DE LIVRAISON',15,y);y+=10;
+  doc.setFont('helvetica','normal');doc.setFontSize(11);
+  const lines=[
+   'Numero de commande : '+code,
+   'Expediteur : '+currentReceiptData.senderName,
+   'Telephone expediteur : '+currentReceiptData.sender,
+   'Destinataire : '+currentReceiptData.receiverName,
+   'Telephone destinataire : '+currentReceiptData.receiver,
+   'Depart : '+currentReceiptData.pickupText,
+   'Lieu de livraison : '+currentReceiptData.destinationText,
+   'Type : '+currentReceiptData.kind,
+   'Description : '+currentReceiptData.parcelDescription,
+   'Remise : '+currentReceiptData.handover,
+   'Distance : '+Number(o.distance_km).toFixed(1)+' km',
+   'Tarif : '+o.price_mad+' DH',
+   'Statut : Nouvelle demande'
+  ];
+  for(const line of lines){
+   const wrapped=doc.splitTextToSize(line,178);
+   if(y+wrapped.length*6>260){doc.addPage();y=18;}
+   doc.text(wrapped,15,y);y+=wrapped.length*6+2;
+  }
+  const qrCanvas=document.querySelector('#qrCode canvas');
+  const qrImg=document.querySelector('#qrCode img');
+  const qrData=qrCanvas?qrCanvas.toDataURL('image/png'):(qrImg?.src||'');
+  if(qrData){if(y+65>280){doc.addPage();y=18;}doc.setFont('helvetica','bold');doc.text('QR code de remise',15,y);doc.addImage(qrData,'PNG',15,y+5,55,55);}
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text('Presentez ce QR code au livreur lors de la remise du colis.',15,285);
+  const filename='Recu-'+code+'.pdf';
+  const blob=doc.output('blob');
+  const file=new File([blob],filename,{type:'application/pdf'});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'Recu JibLi-vraison '+code,text:'Voici le reçu de livraison à présenter pour la réception du colis.'});
+  }else{
+   doc.save(filename);
+   alert('Le reçu PDF a été téléchargé. Vous pouvez maintenant le joindre dans WhatsApp.');
+  }
+ }catch(e){
+  if(e?.name!=='AbortError')alert('Impossible de préparer le reçu PDF : '+(e?.message||'Erreur inconnue'));
+ }finally{
+  btn.disabled=false;btn.textContent='Télécharger / partager mon reçu PDF';
+ }
+};
 document.getElementById('trackBtn').onclick=async()=>{
  const saved=localStorage.getItem('jibli_last_order');
  if(!saved){alert('Aucune commande enregistrée sur cet appareil.');return;}

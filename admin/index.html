@@ -13,7 +13,7 @@
 <section id="dashboard" class="hidden">
 <div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">Tableau de bord</h2><span id="welcome" class="muted"></span></div><button id="refreshBtn" class="secondary">Actualiser</button><button id="logoutBtn" class="secondary">Déconnexion</button></div>
 <div class="stats"><div class="stat"><span class="muted">Nouvelles demandes</span><b id="newCount">0</b></div><div class="stat"><span class="muted">En livraison</span><b id="deliveryCount">0</b></div><div class="stat"><span class="muted">Livrées</span><b id="deliveredCount">0</b></div><div class="stat"><span class="muted">Chiffre d’affaires livré</span><b id="revenueCount">0 DH</b></div></div>
-<section class="panel"><div class="row"><h2>Commandes</h2><select id="filter"><option value="all">Toutes les commandes</option><option value="new">Nouvelles</option><option value="confirmed">Confirmées</option><option value="assigned">Assignées</option><option value="in_delivery">En livraison</option><option value="delivered">Livrées</option><option value="refused">Refusées</option><option value="cancelled">Annulées</option></select></div><div id="orders"><p class="muted">Chargement…</p></div></section>
+<section class="panel"><div class="row"><h2>Commandes</h2><select id="filter"><option value="all">Toutes les commandes</option><option value="new">Nouvelles</option><option value="confirmed">Confirmées</option><option value="assigned">Assignées</option><option value="to_pickup">Vers Point A</option><option value="in_delivery">En livraison</option><option value="delivered">Livrées</option><option value="refused">Refusées</option><option value="cancelled">Annulées</option></select></div><div id="orders"><p class="muted">Chargement…</p></div></section>
 <section class="panel"><h2>Ajouter un livreur</h2><p class="muted">Crée un compte avec un mot de passe temporaire. Communique-le au livreur de façon sécurisée et demande-lui de le changer ensuite.</p>
 <div class="row"><div class="field"><label>Nom complet</label><input id="courierName"></div><div class="field"><label>Téléphone</label><input id="courierPhone" type="tel"></div></div>
 <div class="row"><div class="field"><label>E-mail</label><input id="courierEmail" type="email"></div><div class="field"><label>Mot de passe temporaire (10 caractères minimum)</label><input id="courierPassword" type="password"></div></div>
@@ -31,14 +31,14 @@ function msg(id,text,ok=false){$(id).textContent=text;$(id).className=ok?"succes
 async function load(){
  const o=await api("admin_list_orders");const c=await api("admin_list_couriers");orders=o.orders||[];couriers=c.couriers||[];
  $("newCount").textContent=orders.filter(x=>x.status==="new").length;
- $("deliveryCount").textContent=orders.filter(x=>x.status==="in_delivery").length;
+ $("deliveryCount").textContent=orders.filter(x=>["to_pickup","in_delivery"].includes(x.status)).length;
  $("deliveredCount").textContent=orders.filter(x=>x.status==="delivered").length;
  $("revenueCount").textContent=orders.filter(x=>x.status==="delivered").reduce((sum,x)=>sum+Number(x.price_mad||0),0)+" DH";
  renderOrders();renderCouriers();
 }
 function renderOrders(){
  const f=$("filter").value;const list=orders.filter(o=>f==="all"||o.status===f);
- $("orders").innerHTML=list.length?list.map(o=>`<article class="order"><div class="row"><h3>${esc(o.public_code)}</h3><span class="tag">${esc(o.status)}</span></div>
+ $("orders").innerHTML=list.length?list.map(o=>`<article class="order"><div class="row"><h3>${esc(o.public_code)}</h3><span class="tag">${esc(o.status==="to_pickup"?"Vers Point A":o.status==="in_delivery"?"En livraison":o.status)}</span></div>
  <p><b>Expéditeur :</b> ${esc(o.sender_name)} · ${esc(o.sender_phone)}</p><p><b>Destinataire :</b> ${esc(o.receiver_name)} · ${esc(o.receiver_phone)}</p>
  <p><b>Départ :</b> ${esc(o.pickup_label)}<br><b>Arrivée :</b> ${esc(o.destination_label)}</p>
  <p><b>Colis :</b> ${esc(o.parcel_category)} — ${esc(o.parcel_description)}<br><b>Remise :</b> ${esc(o.handover_method)}<br><b>Note :</b> ${esc(o.notes||"—")}</p>

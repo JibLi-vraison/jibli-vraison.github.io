@@ -466,7 +466,14 @@ document.getElementById('sendOrder').onclick=async()=>{
   localStorage.setItem('jibli_last_order',JSON.stringify({public_code:data.order.public_code,tracking_token:data.tracking_token,qr_token:data.qr_token,order_id:data.order.id,created_at:data.order.created_at}));
   document.getElementById('receiptSheet').classList.add('open');
  }catch(e){
-  alert('Impossible d’enregistrer la commande : '+(e.message||'Erreur inconnue'));
+  let detail=e?.message||'Erreur inconnue';
+  try{
+   if(e?.context instanceof Response){
+    const payload=await e.context.clone().json();
+    if(payload?.error) detail=payload.error;
+   }
+  }catch{}
+  alert('Impossible d’enregistrer la commande : '+detail);
  }finally{
   btn.disabled=false;btn.textContent='Envoyer ma commande →';
  }

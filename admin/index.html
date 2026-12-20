@@ -45,7 +45,7 @@ function renderOrders(){
  ${o.assigned_courier?'<p><b>Livreur :</b> '+esc(o.assigned_courier.display_name)+'</p>':""}
  <div class="actions">${o.status==="new"?'<button data-act="confirmed" data-id="'+o.id+'">Accepter</button><button class="danger" data-act="refused" data-id="'+o.id+'">Refuser</button>':""}
  ${["confirmed","assigned"].includes(o.status)?'<select data-courier-for="'+o.id+'"><option value="">Choisir un livreur</option>'+couriers.filter(c=>c.active).map(c=>'<option value="'+c.id+'" '+(o.assigned_courier_id===c.id?'selected':'')+'>'+esc(c.display_name)+'</option>').join("")+'</select><button data-assign="'+o.id+'">Affecter</button>':""}
- ${["new","confirmed","assigned"].includes(o.status)?'<button class="secondary" data-act="cancelled" data-id="'+o.id+'">Annuler</button>':""}</div></article>`).join(""):'<p class="muted">Aucune commande pour ce filtre.</p>';
+ ${["new","confirmed","assigned"].includes(o.status)?'<button class="secondary" data-act="cancelled" data-id="'+o.id+'">Annuler</button>':""}<button class="danger" data-delete="'${o.id}'">Supprimer</button></div></article>`).join(""):'<p class="muted">Aucune commande pour ce filtre.</p>';
 }
 function renderCouriers(){
  $("couriers").innerHTML=couriers.length?couriers.map(c=>'<div class="order"><b>'+esc(c.display_name)+'</b> · '+esc(c.phone||"")+' <span class="tag">'+(c.active?"Actif":"Désactivé")+'</span><button class="secondary" data-toggle="'+c.id+'" data-active="'+(!c.active)+'">'+(c.active?"Désactiver":"Activer")+'</button></div>').join(""):'<p class="muted">Aucun livreur enregistré.</p>';
@@ -53,6 +53,7 @@ function renderCouriers(){
 $("orders").addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;
  try{
+  if(b.dataset.delete){const target=orders.find(o=>o.id===b.dataset.delete);if(!confirm("Supprimer définitivement la commande "+(target?.public_code||"")+" ? Cette action est irréversible."))return;await api("admin_delete_order",{order_id:b.dataset.delete});}
   if(b.dataset.act){await api("admin_update_order",{order_id:b.dataset.id,status:b.dataset.act});}
   if(b.dataset.assign){const sel=document.querySelector('[data-courier-for="'+b.dataset.assign+'"]');if(!sel?.value)throw new Error("Choisis un livreur.");await api("admin_assign_courier",{order_id:b.dataset.assign,courier_id:sel.value});}
   await load();

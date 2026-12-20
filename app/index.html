@@ -491,41 +491,50 @@ document.getElementById('saveReceipt').onclick=async()=>{
   const doc=new jsPDF({unit:'mm',format:'a4'});
   const o=currentReceiptData.order;
   const code=o.public_code||'';
-  let y=18;
-  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('JibLi-vraison',15,y);y+=10;
-  doc.setFontSize(16);doc.text('RECU DE LIVRAISON',15,y);y+=10;
-  doc.setFont('helvetica','normal');doc.setFontSize(11);
+  const pageW=210, left=25, contentW=160;
+  let y=22;
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(20,55,70);
+  doc.text('JibLi-vraison',pageW/2,y,{align:'center'});y+=11;
+  doc.setFontSize(15);doc.setTextColor(18,160,145);
+  doc.text('REÇU DE LIVRAISON',pageW/2,y,{align:'center'});y+=8;
+  doc.setDrawColor(210,230,230);doc.setLineWidth(0.5);doc.line(left,y,pageW-left,y);y+=11;
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(35,45,52);
   const lines=[
-   'Numero de commande : '+code,
-   'Expediteur : '+currentReceiptData.senderName,
-   'Telephone expediteur : '+currentReceiptData.sender,
+   'Numéro de commande : '+code,
+   'Expéditeur : '+currentReceiptData.senderName,
+   'Téléphone expéditeur : '+currentReceiptData.sender,
    'Destinataire : '+currentReceiptData.receiverName,
-   'Telephone destinataire : '+currentReceiptData.receiver,
-   'Depart : '+currentReceiptData.pickupText,
+   'Téléphone destinataire : '+currentReceiptData.receiver,
+   'Départ : '+currentReceiptData.pickupText,
    'Lieu de livraison : '+currentReceiptData.destinationText,
    'Type : '+currentReceiptData.kind,
    'Description : '+currentReceiptData.parcelDescription,
    'Remise : '+currentReceiptData.handover,
    'Distance : '+Number(o.distance_km).toFixed(1)+' km',
-   'Tarif : '+o.price_mad+' DH',
-   'Statut : Nouvelle demande'
+   'Tarif : '+o.price_mad+' DH'
   ];
   for(const line of lines){
-   const wrapped=doc.splitTextToSize(line,178);
-   if(y+wrapped.length*6>260){doc.addPage();y=18;}
-   doc.text(wrapped,15,y);y+=wrapped.length*6+2;
+   const wrapped=doc.splitTextToSize(line,contentW);
+   if(y+wrapped.length*6>235){doc.addPage();y=22;}
+   doc.text(wrapped,left,y);y+=wrapped.length*6+3;
   }
   const qrCanvas=document.querySelector('#qrCode canvas');
   const qrImg=document.querySelector('#qrCode img');
   const qrData=qrCanvas?qrCanvas.toDataURL('image/png'):(qrImg?.src||'');
-  if(qrData){if(y+65>280){doc.addPage();y=18;}doc.setFont('helvetica','bold');doc.text('QR code de remise',15,y);doc.addImage(qrData,'PNG',15,y+5,55,55);}
-  doc.setFont('helvetica','normal');doc.setFontSize(9);
-  doc.text('Presentez ce QR code au livreur lors de la remise du colis.',15,285);
+  if(qrData){
+   if(y+75>270){doc.addPage();y=22;}
+   y+=3;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(20,55,70);
+   doc.text('QR code de remise',pageW/2,y,{align:'center'});
+   doc.addImage(qrData,'PNG',(pageW-62)/2,y+6,62,62);
+   y+=74;
+  }
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,100,105);
+  doc.text('Présentez ce QR code au livreur lors de la remise du colis.',pageW/2,285,{align:'center'});
   const filename='Recu-'+code+'.pdf';
   const blob=doc.output('blob');
   const file=new File([blob],filename,{type:'application/pdf'});
   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:'Recu JibLi-vraison '+code,text:'Voici le reçu de livraison à présenter pour la réception du colis.'});
+   await navigator.share({files:[file],title:'Reçu JibLi-vraison '+code,text:'Voici le reçu de livraison à présenter pour la réception du colis.'});
   }else{
    doc.save(filename);
    alert('Le reçu PDF a été téléchargé. Vous pouvez maintenant le joindre dans WhatsApp.');

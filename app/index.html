@@ -72,7 +72,7 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 .summary{background:#eaf5f5;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin:10px 0}
 .receipt-card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin:12px 0}.receipt-card #qrCode{display:flex;justify-content:center;margin:16px auto}.receipt-card #qrCode img{max-width:220px}.receipt-code{font-size:22px;font-weight:950;color:var(--navy);letter-spacing:1px}.declaration{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;color:#425763;margin:12px 0}.declaration input{width:auto;margin-top:3px}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.hero{margin-top:28px}.features{gap:8px}.feature{padding:12px}}
-</style></head><body>
+.send-spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:jibli-spin .7s linear infinite}@keyframes jibli-spin{to{transform:rotate(360deg)}}</style></head><body>
 <section id="homeScreen" class="screen active">
 <header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="Logo JibLi"></div><div class="brandname">JibLi-vraison</div><span class="pill">KÉNITRA</span></div>
 <div class="hero"><div class="eyebrow">SERVICE DE LIVRAISON À MOTO</div><h1>Votre colis.<br>Notre priorité.</h1><p>Une livraison simple et rapide à Kénitra. Indiquez votre position, choisissez votre destination et envoyez votre demande directement à JibLi-vraison.</p>
@@ -445,7 +445,7 @@ document.getElementById('sendOrder').onclick=async()=>{
  if(!senderName||!sender||!receiverName||!receiver||!kind||!parcelDescription){alert('Veuillez remplir les informations de l’expéditeur, du destinataire et du colis.');return;}
  if(!document.getElementById('legalDeclaration').checked||!document.getElementById('termsAccepted').checked){alert('Veuillez accepter les déclarations obligatoires.');return;}
  if(currentDistance===null||currentPrice===null){alert('Le tarif n’est pas encore calculé.');return;}
- btn.disabled=true;btn.textContent='Envoi en cours…';
+ btn.disabled=true;btn.innerHTML='<span class="send-spinner" aria-hidden="true"></span> Envoi en cours…';btn.setAttribute('aria-busy','true');
  try{
   const {data,error}=await supabase.functions.invoke('jibli-api',{body:{
    action:'create_order',sender_name:senderName,sender_phone:sender,
@@ -475,7 +475,7 @@ document.getElementById('sendOrder').onclick=async()=>{
   }catch{}
   alert('Impossible d’enregistrer la commande : '+detail);
  }finally{
-  btn.disabled=false;btn.textContent='Envoyer ma commande →';
+  btn.disabled=false;btn.textContent='Envoyer ma commande →';btn.removeAttribute('aria-busy');
  }
 };
 document.getElementById('closeReceipt').onclick=()=>document.getElementById('receiptSheet').classList.remove('open');

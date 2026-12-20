@@ -101,7 +101,7 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="field"><label>DESCRIPTION DU COLIS</label><textarea id="parcelDescription" rows="2" maxlength="500" placeholder="Décrivez précisément le contenu du colis" required></textarea></div><div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div><label class="declaration"><input type="checkbox" id="legalDeclaration">Je déclare que le colis ne contient aucun produit illégal, dangereux ou interdit et que les informations fournies sont exactes.</label><label class="declaration"><input type="checkbox" id="termsAccepted">J’accepte les conditions du service et la vérification du contenu déclaré si nécessaire.</label>
 <button class="primary" id="sendOrder">Envoyer ma commande →</button>
 </div></div></div>
-<div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">Télécharger / partager mon reçu PDF</button><p class="muted">Téléchargez le reçu ou partagez-le avec la personne qui réceptionnera le colis.</p></div></div></div>
+<div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">Télécharger mon reçu</button><p class="muted">Téléchargez le reçu ou partagez-le avec la personne qui réceptionnera le colis.</p></div></div></div>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm";
 const supabase = createClient("https://oubilgmfviouzyaivbvg.supabase.co","sb_publishable_gBT4yECCPYugRtbu3skP7Q_GRRvw8gt");
@@ -533,7 +533,7 @@ document.getElementById('saveReceipt').onclick=async()=>{
  }catch(e){
   if(e?.name!=='AbortError')alert('Impossible de préparer le reçu PDF : '+(e?.message||'Erreur inconnue'));
  }finally{
-  btn.disabled=false;btn.textContent='Télécharger / partager mon reçu PDF';
+  btn.disabled=false;btn.textContent='Télécharger mon reçu';
  }
 };
 document.getElementById('trackBtn').onclick=async()=>{

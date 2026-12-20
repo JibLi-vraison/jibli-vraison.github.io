@@ -236,6 +236,17 @@ async function handle(req: Request, origin: string | null) {
       return json({ couriers: data }, 200, origin);
     }
 
+    if (action === "admin_delete_order") {
+      await requireRole(req, "admin");
+      const orderId = str(body.order_id, 64);
+      if (!orderId) return fail("Order ID is required", 422, origin);
+      const { data, error } = await admin.from("orders")
+        .delete().eq("id", orderId).select("id,public_code").maybeSingle();
+      if (error) throw error;
+      if (!data) return fail("Order not found", 404, origin);
+      return json({ deleted: true, order: data }, 200, origin);
+    }
+
     if (action === "admin_update_order") {
       const { user, profile } = await requireRole(req, "admin");
       const orderId = str(body.order_id, 64);

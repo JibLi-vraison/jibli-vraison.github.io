@@ -72,12 +72,12 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 .summary{background:#eaf5f5;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin:10px 0}
 .receipt-card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin:12px 0}.receipt-card #qrCode{display:flex;justify-content:center;margin:16px auto}.receipt-card #qrCode img{max-width:220px}.receipt-code{font-size:22px;font-weight:950;color:var(--navy);letter-spacing:1px}.declaration{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;color:#425763;margin:12px 0}.declaration input{width:auto;margin-top:3px}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.hero{margin-top:28px}.features{gap:8px}.feature{padding:12px}}
-.send-spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:jibli-spin .7s linear infinite}@keyframes jibli-spin{to{transform:rotate(360deg)}}</style></head><body>
+.send-spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:jibli-spin .7s linear infinite}@keyframes jibli-spin{to{transform:rotate(360deg)}}.orders-list{display:grid;gap:10px}.order-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}.order-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.order-status{font-size:11px;font-weight:850;background:#eaf5f5;color:#087e72;border-radius:99px;padding:6px 9px}.order-item p{font-size:12px;color:var(--muted);margin:8px 0}.order-open{border:0;background:var(--navy);color:white;border-radius:10px;padding:10px 13px;font-weight:800}.order-detail{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:12px;text-align:center}.order-detail #savedOrderQr{display:flex;justify-content:center;margin:12px auto}.order-detail #savedOrderQr img{max-width:200px}</style></head><body>
 <section id="homeScreen" class="screen active">
 <header><div class="top"><div class="brand"><img src="../file_00000000c4008243bf18120f7d1977ef.png" alt="Logo JibLi"></div><div class="brandname">JibLi-vraison</div><span class="pill">KÉNITRA</span></div>
 <div class="hero"><div class="eyebrow">SERVICE DE LIVRAISON À MOTO</div><h1>Votre colis.<br>Notre priorité.</h1><p>Une livraison simple et rapide à Kénitra. Indiquez votre position, choisissez votre destination et envoyez votre demande directement à JibLi-vraison.</p>
 <div class="features"><div class="feature"><b>📍</b>Position de départ détectée automatiquement</div><div class="feature"><b>🛵</b>Livraison locale à Kénitra</div><div class="feature"><b>💬</b>Confirmation et suivi de votre commande en ligne</div><div class="feature"><b>📦</b>Plusieurs types de services</div></div>
-<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="trackBtn" type="button">Suivre ma commande</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
+<button class="cta" id="startBtn">Commander ma livraison →</button><button class="install" id="trackBtn" type="button">Mes commandes</button><button class="install" id="installBtn" hidden>＋ Installer l’application</button></div></header>
 <div class="brandfoot">Horaires : lundi–vendredi 16h00–00h00 · samedi 12h00–00h00 · dimanche 10h00–00h00<br>Quand les autres s’arrêtent, JibLi-vraison continue !</div></section>
 
 <section id="mapScreen" class="screen">
@@ -101,6 +101,7 @@ input,select,textarea{width:100%;border:1px solid #d2dee4;border-radius:12px;bac
 <div class="field"><label>DESCRIPTION DU COLIS</label><textarea id="parcelDescription" rows="2" maxlength="500" placeholder="Décrivez précisément le contenu du colis" required></textarea></div><div class="field"><label>COMMENTAIRE POUR LE COURSIER (FACULTATIF)</label><textarea id="notes" rows="3" maxlength="500" placeholder="Informations utiles pour le coursier…"></textarea></div><label class="declaration"><input type="checkbox" id="legalDeclaration">Je déclare que le colis ne contient aucun produit illégal, dangereux ou interdit et que les informations fournies sont exactes.</label><label class="declaration"><input type="checkbox" id="termsAccepted">J’accepte les conditions du service et la vérification du contenu déclaré si nécessaire.</label>
 <button class="primary" id="sendOrder">Envoyer ma commande →</button>
 </div></div></div>
+<div class="sheet" id="ordersSheet"><div class="sheetbody"><div class="sheettop"><h2>Mes commandes</h2><button class="close" id="closeOrders">✕</button></div><div class="sheetinner"><p class="mapnote">Toutes les commandes enregistrées sur cet appareil.</p><div id="ordersList" class="orders-list"></div><div id="savedOrderDetail" class="order-detail" hidden></div></div></div></div>
 <div class="sheet" id="receiptSheet"><div class="sheetbody"><div class="sheettop"><h2>Commande enregistrée</h2><button class="close" id="closeReceipt">✕</button></div><div class="sheetinner"><div class="receipt-card"><p class="muted">Votre numéro de commande</p><div class="receipt-code" id="receiptCode">—</div><div id="qrCode"></div><p class="muted">Présentez ce QR code au livreur au moment de la remise.</p><div class="summary" id="receiptSummary"></div></div><button class="primary" id="saveReceipt">Télécharger mon reçu</button><p class="muted">Téléchargez le reçu ou partagez-le avec la personne qui réceptionnera le colis.</p></div></div></div>
 <script type="module">
 let currentReceiptData=null;
@@ -462,7 +463,11 @@ document.getElementById('sendOrder').onclick=async()=>{
   document.getElementById('qrCode').innerHTML='';
   const qrPayload=JSON.stringify({order_id:data.order.id,qr_token:data.qr_token});
   new QRCode(document.getElementById('qrCode'),{text:qrPayload,width:220,height:220,colorDark:'#102536',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
-  localStorage.setItem('jibli_last_order',JSON.stringify({public_code:data.order.public_code,tracking_token:data.tracking_token,qr_token:data.qr_token,order_id:data.order.id,created_at:data.order.created_at}));
+  const savedOrder={public_code:data.order.public_code,tracking_token:data.tracking_token,qr_token:data.qr_token,order_id:data.order.id,created_at:data.order.created_at};
+  const allOrders=getSavedOrders();const existing=allOrders.findIndex(x=>x.public_code===savedOrder.public_code);
+  if(existing>=0)allOrders[existing]=savedOrder;else allOrders.unshift(savedOrder);
+  localStorage.setItem('jibli_orders',JSON.stringify(allOrders));
+  localStorage.setItem('jibli_last_order',JSON.stringify(savedOrder));
   document.getElementById('receiptSheet').classList.add('open');
  }catch(e){
   let detail=e?.message||'Erreur inconnue';
@@ -542,18 +547,47 @@ document.getElementById('saveReceipt').onclick=async()=>{
   btn.disabled=false;btn.textContent='Télécharger mon reçu';
  }
 };
-document.getElementById('trackBtn').onclick=async()=>{
- const saved=localStorage.getItem('jibli_last_order');
- if(!saved){alert('Aucune commande enregistrée sur cet appareil.');return;}
- let order;try{order=JSON.parse(saved);}catch{alert('Informations de suivi indisponibles.');return;}
- try{
-  const response=await fetch('https://oubilgmfviouzyaivbvg.supabase.co/functions/v1/jibli-api',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_gBT4yECCPYugRtbu3skP7Q_GRRvw8gt'},body:JSON.stringify({action:'track_order',public_code:order.public_code,tracking_token:order.tracking_token})});
-  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{throw new Error('Réponse serveur illisible (HTTP '+response.status+').');}
-  if(!response.ok||data?.error)throw new Error(data?.error||('Erreur serveur HTTP '+response.status));
-  const labels={new:'Nouvelle demande',confirmed:'Confirmée',refused:'Refusée',assigned:'Livreur affecté',in_delivery:'En cours de livraison',delivered:'Livrée',cancelled:'Annulée'};
-  alert('Commande : '+data.order.public_code+'\\nStatut : '+(labels[data.order.status]||data.order.status)+'\\nPrix : '+data.order.price_mad+' DH');
- }catch(e){alert('Impossible de consulter le suivi : '+(e.message||'Erreur'));}
-};
-
+function getSavedOrders(){
+ let orders=[];try{orders=JSON.parse(localStorage.getItem('jibli_orders')||'[]');}catch{}
+ if(!Array.isArray(orders))orders=[];
+ if(!orders.length){try{const old=JSON.parse(localStorage.getItem('jibli_last_order')||'null');if(old?.public_code&&old?.tracking_token)orders=[old];}catch{}}
+ return orders;
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+const ordersSheet=document.getElementById('ordersSheet');
+document.getElementById('closeOrders').onclick=()=>ordersSheet.classList.remove('open');
+ordersSheet.addEventListener('click',e=>{if(e.target===ordersSheet)ordersSheet.classList.remove('open');});
+async function refreshOrders(){
+ const list=document.getElementById('ordersList'),detail=document.getElementById('savedOrderDetail');
+ detail.hidden=true;detail.innerHTML='';
+ const orders=getSavedOrders();
+ if(!orders.length){list.innerHTML='<div class="summary">Aucune commande enregistrée sur cet appareil. Les nouvelles commandes apparaîtront automatiquement ici.</div>';return;}
+ list.innerHTML='<div class="summary">Chargement du suivi de '+orders.length+' commande(s)…</div>';
+ const results=await Promise.all(orders.map(async saved=>{
+  try{
+   const response=await fetch('https://oubilgmfviouzyaivbvg.supabase.co/functions/v1/jibli-api',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_gBT4yECCPYugRtbu3skP7Q_GRRvw8gt'},body:JSON.stringify({action:'track_order',public_code:saved.public_code,tracking_token:saved.tracking_token})});
+   const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{throw new Error('Réponse serveur illisible');}
+   if(!response.ok||data?.error)throw new Error(data?.error||('HTTP '+response.status));
+   return {saved,order:data.order};
+  }catch(error){return {saved,error:error.message||'Erreur de suivi'};}
+ }));
+ const labels={new:'Nouvelle demande',confirmed:'Confirmée',refused:'Refusée',assigned:'Livreur affecté',to_pickup:'Livreur en route vers le point A',in_delivery:'En cours de livraison',delivered:'Livrée',cancelled:'Annulée'};
+ list.innerHTML='';
+ results.forEach(result=>{
+  const card=document.createElement('div');card.className='order-item';
+  const status=result.order?(labels[result.order.status]||result.order.status):'Suivi indisponible';
+  card.innerHTML='<div class="order-head"><strong>'+escapeHtml(result.saved.public_code)+'</strong><span class="order-status">'+escapeHtml(status)+'</span></div><p>'+(result.order?escapeHtml(result.order.pickup_label)+' → '+escapeHtml(result.order.destination_label):escapeHtml(result.error))+'</p><button class="order-open" type="button">Voir les détails</button>';
+  card.querySelector('button').onclick=()=>{
+   if(!result.order){alert('Suivi indisponible : '+result.error);return;}
+   detail.hidden=false;
+   detail.innerHTML='<strong>Commande '+escapeHtml(result.order.public_code)+'</strong><p>Statut : '+escapeHtml(labels[result.order.status]||result.order.status)+'</p><p>Départ : '+escapeHtml(result.order.pickup_label)+'</p><p>Destination : '+escapeHtml(result.order.destination_label)+'</p><p>Distance : '+escapeHtml(result.order.distance_km)+' km</p><p>Tarif : '+escapeHtml(result.order.price_mad)+' DH</p><div id="savedOrderQr"></div><small>'+(result.saved.qr_token?'Présentez ce QR code au livreur.':'QR code non enregistré sur cet appareil.')+'</small>';
+   const qr=document.getElementById('savedOrderQr');
+   if(result.saved.qr_token&&result.saved.order_id)new QRCode(qr,{text:JSON.stringify({order_id:result.saved.order_id,qr_token:result.saved.qr_token}),width:190,height:190,colorDark:'#102536',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+   detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  list.appendChild(card);
+ });
+}
+document.getElementById('trackBtn').onclick=()=>{ordersSheet.classList.add('open');refreshOrders();};
 </script>
 </body></html>

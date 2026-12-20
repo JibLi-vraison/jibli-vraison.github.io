@@ -275,6 +275,35 @@ async function handle(req: Request, origin: string | null) {
       return json({ order: data }, 200, origin);
     }
 
+    if (action === "admin_force_order_status") {
+      const { user } = await requireRole(req, "admin");
+      const orderId = str(body.order_id, 64);
+      const nextStatus = str(body.status, 24);
+      const note = str(body.note, 300) || "Correction manuelle par l’administrateur";
+      const allowedStatuses = ["new", "confirmed", "refused", "assigned", "to_pickup", "in_delivery", "delivered", "cancelled"];
+      if (!orderId || !allowedStatuses.includes(nextStatus)) return fail("Invalid order status", 422, origin);
+      const { data: before, error: readError } = await admin.from("orders")
+        .select("id,status,picked_up_at").eq("id", orderId).maybeSingle();
+      if (readError || !before) return fail("Order not found", 404, origin);
+      if (before.status === nextStatus) return json({ order: before, unchanged: true }, 200, origin);
+      const patch: Record<string, unknown> = { status: nextStatus };
+      if (nextStatus === "assigned" || nextStatus === "to_pickup" || nextStatus === "confirmed" || nextStatus === "new") {
+        patch.picked_up_at = null;
+      } else if (nextStatus === "in_delivery" && !before.picked_up_at) {
+        patch.picked_up_at = new Date().toISOString();
+      }
+      if (nextStatus === "confirmed") patch.confirmed_at = new Date().toISOString();
+      if (nextStatus === "cancelled") patch.cancelled_at = new Date().toISOString();
+      if (nextStatus === "delivered") patch.delivered_at = new Date().toISOString();
+      const { data, error } = await admin.from("orders").update(patch)
+        .eq("id", orderId).eq("status", before.status)
+        .select("id,public_code,status,picked_up_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return fail("Order changed; refresh and retry", 409, origin);
+      await recordEvent(orderId, user.id, "admin_manual_status_correction", before.status, nextStatus, note);
+      return json({ order: data }, 200, origin);
+    }
+
     if (action === "admin_assign_courier") {
       const { user } = await requireRole(req, "admin");
       const orderId = str(body.order_id, 64);

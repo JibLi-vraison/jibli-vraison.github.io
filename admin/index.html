@@ -45,7 +45,7 @@ function renderOrders(){
  ${o.assigned_courier?'<p><b>Livreur :</b> '+esc(o.assigned_courier.display_name)+'</p>':""}
  <div class="actions">${o.status==="new"?'<button data-act="confirmed" data-id="'+o.id+'">Accepter</button><button class="danger" data-act="refused" data-id="'+o.id+'">Refuser</button>':""}
  ${["confirmed","assigned"].includes(o.status)?'<select data-courier-for="'+o.id+'"><option value="">Choisir un livreur</option>'+couriers.filter(c=>c.active).map(c=>'<option value="'+c.id+'" '+(o.assigned_courier_id===c.id?'selected':'')+'>'+esc(c.display_name)+'</option>').join("")+'</select><button data-assign="'+o.id+'">Affecter</button>':""}
- ${["new","confirmed","assigned"].includes(o.status)?'<button class="secondary" data-act="cancelled" data-id="'+o.id+'">Annuler</button>':""}<button class="danger" data-delete="'${o.id}'">Supprimer</button></div></article>`).join(""):'<p class="muted">Aucune commande pour ce filtre.</p>';
+ ${["new","confirmed","assigned"].includes(o.status)?'<button class="secondary" data-act="cancelled" data-id="'+o.id+'">Annuler</button>':""}<button class="danger" data-delete="'"+o.id+"'">Supprimer</button></div></article>`).join(""):'<p class="muted">Aucune commande pour ce filtre.</p>';
 }
 function renderCouriers(){
  $("couriers").innerHTML=couriers.length?couriers.map(c=>'<div class="order"><b>'+esc(c.display_name)+'</b> · '+esc(c.phone||"")+' <span class="tag">'+(c.active?"Actif":"Désactivé")+'</span><button class="secondary" data-toggle="'+c.id+'" data-active="'+(!c.active)+'">'+(c.active?"Désactiver":"Activer")+'</button></div>').join(""):'<p class="muted">Aucun livreur enregistré.</p>';

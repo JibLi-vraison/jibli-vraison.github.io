@@ -261,6 +261,7 @@ async function handle(req: Request, origin: string | null) {
         new: ["confirmed", "refused", "cancelled"],
         confirmed: ["cancelled"],
         assigned: ["cancelled"],
+        to_pickup: ["cancelled"],
       };
       if (!(allowed[before.status] ?? []).includes(nextStatus)) return fail("Transition not allowed", 409, origin);
       const patch: Record<string, unknown> = { status: nextStatus };
@@ -310,7 +311,7 @@ async function handle(req: Request, origin: string | null) {
       if (profile.role !== "courier") return fail("Courier account required", 403, origin);
       const { data, error } = await admin.from("orders")
         .select("id,public_code,status,sender_name,sender_phone,receiver_name,receiver_phone,pickup_label,pickup_lat,pickup_lng,destination_label,destination_lat,destination_lng,parcel_category,parcel_description,handover_method,notes,price_mad,distance_km,created_at,assigned_at,picked_up_at")
-        .eq("assigned_courier_id", user.id).in("status", ["assigned", "in_delivery"])
+        .eq("assigned_courier_id", user.id).in("status", ["assigned", "to_pickup", "in_delivery"])
         .order("assigned_at", { ascending: false });
       if (error) throw error;
       return json({ orders: data }, 200, origin);
@@ -322,12 +323,27 @@ async function handle(req: Request, origin: string | null) {
       const orderId = str(body.order_id, 64);
       if (!orderId) return fail("Order is required", 422, origin);
       const { data, error } = await admin.from("orders").update({
-        status: "in_delivery", picked_up_at: new Date().toISOString(),
+        status: "to_pickup",
       }).eq("id", orderId).eq("assigned_courier_id", user.id).eq("status", "assigned")
         .select("id,public_code,status").maybeSingle();
       if (error) throw error;
       if (!data) return fail("Order not assigned or already updated", 409, origin);
-      await recordEvent(orderId, user.id, "delivery_started", "assigned", "in_delivery");
+      await recordEvent(orderId, user.id, "courier_heading_to_pickup", "assigned", "to_pickup");
+      return json({ order: data }, 200, origin);
+    }
+
+    if (action === "courier_confirm_pickup") {
+      const { user, profile } = await requireRole(req, "courier");
+      if (profile.role !== "courier") return fail("Courier account required", 403, origin);
+      const orderId = str(body.order_id, 64);
+      if (!orderId) return fail("Order is required", 422, origin);
+      const { data, error } = await admin.from("orders").update({
+        status: "in_delivery", picked_up_at: new Date().toISOString(),
+      }).eq("id", orderId).eq("assigned_courier_id", user.id).eq("status", "to_pickup")
+        .select("id,public_code,status,picked_up_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return fail("Order is not awaiting pickup or has already been updated", 409, origin);
+      await recordEvent(orderId, user.id, "parcel_picked_up", "to_pickup", "in_delivery");
       return json({ order: data }, 200, origin);
     }
 

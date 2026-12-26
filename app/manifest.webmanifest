@@ -2,5 +2,5 @@
 "name":"JibLi-vraison","short_name":"JibLi","description":"Application de commande de livraison à Kénitra",
 "start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
 "background_color":"#F4F7F8","theme_color":"#102536",
-"icons":[{"src":"./jibli-logo.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+"icons":[{"src":"../file_00000000c4008243bf18120f7d1977ef.png","sizes":"any","type":"image/png","purpose":"any"}]
 }

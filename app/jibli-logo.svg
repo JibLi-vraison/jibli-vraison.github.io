@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" role="img" aria-labelledby="title desc">
+<title id="title">JibLi-vraison</title><desc id="desc">Logo JibLi-vraison, service de livraison à moto</desc>
+<rect width="1500" height="500" fill="#fff"/>
+<g font-family="Arial,Helvetica,sans-serif" font-style="italic" font-weight="900">
+<text x="55" y="300" font-size="250" fill="#102536" letter-spacing="-14">JibL</text>
+<text x="665" y="300" font-size="225" fill="#16B8A6" letter-spacing="-10">i-vraison</text>
+</g>
+<g transform="translate(485 150)">
+<path d="M0 100h40l-18 12H0zm-28 25h55l-20 12h-35zm-20 25h58l-20 12h-38" fill="#16B8A6"/>
+<rect x="4" y="8" width="108" height="70" rx="12" fill="#16B8A6" stroke="#102536" stroke-width="7"/>
+<path d="M27 25h60v37H27z" fill="#102536"/><path d="M57 30l20 11-20 12-20-12zM37 43v20l20 11V53m20-12v22L57 74" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="70" cy="-5" r="13" fill="#102536"/><path d="M70 10q-10 15-4 30l-14 18 28 4 10-27-5-23z" fill="#102536"/>
+<path d="M73 18l23 15 15 28-13 4-17-22-19-7z" fill="#102536"/>
+<path d="M54 58l-18 28 19 7 23-23 25 10 10-9-28-18z" fill="#102536"/>
+<path d="M75 32l18-5 12 8-14 8z" fill="#16B8A6"/>
+<path d="M46 87h74" stroke="#102536" stroke-width="10" stroke-linecap="round"/>
+<circle cx="48" cy="102" r="23" fill="#fff" stroke="#102536" stroke-width="9"/><circle cx="48" cy="102" r="8" fill="#16B8A6"/>
+<circle cx="128" cy="102" r="23" fill="#fff" stroke="#102536" stroke-width="9"/><circle cx="128" cy="102" r="8" fill="#16B8A6"/>
+<path d="M68 78h42l15 14" fill="none" stroke="#102536" stroke-width="10" stroke-linecap="round"/>
+</g>
+<path d="M60 325Q730 390 1360 310" fill="none" stroke="#16B8A6" stroke-width="12" stroke-linecap="round"/>
+<path d="M1340 35c-49 0-88 39-88 88 0 67 88 155 88 155s88-88 88-155c0-49-39-88-88-88zm0 120a32 32 0 1 1 0-64 32 32 0 0 1 0 64z" fill="#16B8A6"/>
+<path d="M260 420h-95l25-12h70m975 0h95l-25 12h-70" fill="#16B8A6"/>
+<text x="750" y="440" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="42" font-weight="800" font-style="italic" letter-spacing="8" fill="#102536">SERVICE DE LIVRAISON À MOTO</text>
+</svg>
